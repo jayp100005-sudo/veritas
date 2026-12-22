@@ -37,4 +37,24 @@ describe("API controls", () => {
     expect(first).toEqual(second);
     expect(calls).toBe(1);
   });
+
+  it("coalesces concurrent identical requests into one operation", async () => {
+    resetApiControlsForTests();
+    let calls = 0;
+    let finish: ((value: string) => void) | undefined;
+    const operation = () => {
+      calls += 1;
+      return new Promise<string>((resolve) => {
+        finish = resolve;
+      });
+    };
+    const first = withDeduplication("in-flight", operation);
+    const second = withDeduplication("in-flight", operation);
+    finish?.("shared");
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      "shared",
+      "shared",
+    ]);
+    expect(calls).toBe(1);
+  });
 });

@@ -70,6 +70,32 @@ describe("API routes", () => {
     });
   });
 
+  it("maps malformed JSON and unsupported media types to stable errors", async () => {
+    const malformed = await analyze(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{not-json",
+      }),
+    );
+    expect(malformed.status).toBe(400);
+    await expect(malformed.json()).resolves.toMatchObject({
+      error: { code: "INVALID_REQUEST" },
+    });
+
+    const unsupported = await analyze(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: "news claim",
+      }),
+    );
+    expect(unsupported.status).toBe(415);
+    await expect(unsupported.json()).resolves.toMatchObject({
+      error: { code: "UNSUPPORTED_MEDIA_TYPE" },
+    });
+  });
+
   it("rejects private URL targets before fetching", async () => {
     const response = await verifyUrl(
       new Request("http://localhost/api/verify-url", {
@@ -108,6 +134,26 @@ describe("API routes", () => {
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "IMAGE_REQUIRED" },
+    });
+  });
+
+  it("rejects an image whose claimed MIME type does not match its bytes", async () => {
+    const body = new FormData();
+    body.set(
+      "image",
+      new File([new Uint8Array([0, 1, 2, 3])], "claim.png", {
+        type: "image/png",
+      }),
+    );
+    const response = await verifyImage(
+      new Request("http://localhost/api/verify-image", {
+        method: "POST",
+        body,
+      }),
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "INVALID_IMAGE" },
     });
   });
 

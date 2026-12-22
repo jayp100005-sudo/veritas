@@ -299,6 +299,108 @@ describe("news verification engine", () => {
     expect(attempts).toBe(2);
   });
 
+  it("rejects malformed structured output and ignores model-authored URLs", async () => {
+    const provider = createGeminiProvider({
+      models: {
+        generateContent: async () =>
+          ({
+            text: '{"summary":42,"supporting_findings":[],"contradicting_findings":[]}',
+            candidates: [
+              {
+                groundingMetadata: {
+                  groundingChunks: [
+                    {
+                      web: {
+                        uri: "https://grounded.example/a",
+                        title: "Grounded",
+                      },
+                    },
+                    { web: { uri: "javascript:alert(1)", title: "Unsafe" } },
+                    {
+                      web: {
+                        uri: "https://grounded.example/a",
+                        title: "Duplicate",
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }) as unknown as GenerateContentResponse,
+      },
+    });
+    const schema = (await import("@/lib/ai/schemas")).evidenceSchema;
+    await expect(
+      provider.structured({
+        prompt: "x",
+        schema,
+        responseSchema: {},
+        options: { retries: 0 },
+      }),
+    ).rejects.toMatchObject({ code: "AI_UPSTREAM_ERROR" });
+
+    const validProvider = createGeminiProvider({
+      models: {
+        generateContent: async () =>
+          ({
+            text: '{"summary":"ok","supporting_findings":[],"contradicting_findings":[]}',
+            candidates: [
+              {
+                groundingMetadata: {
+                  groundingChunks: [
+                    {
+                      web: {
+                        uri: "https://grounded.example/a",
+                        title: "Grounded",
+                      },
+                    },
+                    { web: { uri: "javascript:alert(1)", title: "Unsafe" } },
+                    {
+                      web: {
+                        uri: "https://grounded.example/a",
+                        title: "Duplicate",
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          }) as unknown as GenerateContentResponse,
+      },
+    });
+    const result = await validProvider.structured({
+      prompt: "The model might mention https://invented.example.",
+      schema,
+      responseSchema: {},
+      options: { retries: 0 },
+    });
+    expect(result.sources.map((source) => source.url)).toEqual([
+      "https://grounded.example/a",
+    ]);
+  });
+
+  it("treats empty evidence as unverifiable and contradictory evidence as misleading", () => {
+    const unsupported = verifyEvidence({
+      claim: { claim: "Claim", quote: "Claim" },
+      summary: "No usable evidence.",
+      supportingFindings: [],
+      contradictingFindings: [],
+      sources: [],
+    });
+    expect(unsupported.stance).toBe("insufficient");
+    expect(deriveVerdict([unsupported], 40)).toBe("Unverifiable");
+
+    const contradicted = verifyEvidence({
+      claim: { claim: "Claim", quote: "Claim" },
+      summary: "A source directly contradicts it.",
+      supportingFindings: [],
+      contradictingFindings: ["Official records show the claim is false."],
+      sources: [grounded("https://records.example/claim", "Official records")],
+    });
+    expect(contradicted.stance).toBe("contradicts");
+    expect(deriveVerdict([contradicted], 20)).toBe("Likely Misleading");
+  });
+
   it("aborts timed-out calls and rejects non-HTTP source URLs", async () => {
     const timeoutProvider = createGeminiProvider({
       models: {

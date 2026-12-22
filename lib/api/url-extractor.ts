@@ -68,6 +68,18 @@ export function validatePublicUrl(value: string): URL {
       "Only public HTTP or HTTPS article URLs are supported.",
       400,
     );
+  if (
+    url.port &&
+    !(
+      (url.protocol === "http:" && url.port === "80") ||
+      (url.protocol === "https:" && url.port === "443")
+    )
+  )
+    throw new ApiError(
+      "URL_NOT_ALLOWED",
+      "Article URLs must use the standard HTTP or HTTPS port.",
+      400,
+    );
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (
     !hostname ||
