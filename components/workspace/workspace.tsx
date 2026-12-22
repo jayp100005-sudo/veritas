@@ -207,7 +207,7 @@ export function Workspace() {
             >
               <ArrowLeft size={17} />
             </Link>
-            <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl shadow-[0_5px_16px_color-mix(in_srgb,var(--primary)_24%,transparent)]">
+            <span className="brand-mark text-primary-foreground grid size-9 place-items-center rounded-xl">
               <ShieldCheck size={18} />
             </span>
             <div>
@@ -246,7 +246,7 @@ export function Workspace() {
               evidence and explain what remains uncertain.
             </p>
           </div>
-          <Card className="workspace-enter border-border/90 overflow-hidden rounded-[1.4rem] shadow-[0_22px_70px_-48px_rgba(15,38,62,.38)]">
+          <Card className="workspace-enter border-border/90 overflow-hidden rounded-[1.4rem] shadow-[0_24px_80px_-48px_rgba(15,38,62,.42)]">
             <div
               className="border-border flex gap-1 border-b p-2"
               role="tablist"

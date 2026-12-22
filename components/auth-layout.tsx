@@ -17,14 +17,14 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   );
   return (
-    <main className="bg-background min-h-screen">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+    <main className="auth-shell min-h-screen">
+      <header className="site-header mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
         <Link
           aria-label="Veritas home"
           className="flex items-center gap-2.5"
           href="/"
         >
-          <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl">
+          <span className="brand-mark text-primary-foreground grid size-9 place-items-center rounded-xl">
             <ShieldCheck aria-hidden="true" size={19} />
           </span>
           <span className="text-lg font-semibold tracking-tight">
@@ -35,7 +35,7 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
       </header>
       <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-8 pb-16 sm:px-8 sm:pt-12 lg:grid-cols-[1fr_.8fr] lg:items-center lg:gap-20 lg:px-12 lg:pb-24">
         <section className="hidden lg:block">
-          <div className="border-border bg-card text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium">
+          <div className="border-border surface-glass text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-sm">
             <Sparkles aria-hidden="true" className="text-primary" size={14} />A
             clearer way to read what matters
           </div>
@@ -48,7 +48,7 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
             Save a place for thoughtful verification and keep the sources and
             questions that help you look closer.
           </p>
-          <div className="border-border bg-card mt-10 flex max-w-lg items-start gap-3 rounded-2xl border p-4">
+          <div className="border-border surface-glass mt-10 flex max-w-lg items-start gap-3 rounded-2xl border p-4 shadow-sm">
             <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-xl">
               <BookOpenCheck aria-hidden="true" size={17} />
             </span>
@@ -69,7 +69,7 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
             <ArrowLeft aria-hidden="true" size={15} />
             Back to Veritas
           </Link>
-          <Card className="border-border rounded-3xl shadow-[0_24px_80px_-48px_rgba(16,34,54,.3)]">
+          <Card className="auth-card border-border rounded-3xl">
             <CardContent className="p-6 sm:p-8">
               <div className="mb-7">
                 <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">

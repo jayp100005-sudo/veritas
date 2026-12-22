@@ -16,7 +16,7 @@ type AuthFormProps = {
 };
 
 const inputClassName =
-  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20";
+  "h-12 w-full rounded-xl border border-border bg-background/80 px-3.5 text-sm shadow-sm outline-none transition focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/10";
 
 export function AuthForm({
   mode,
@@ -105,7 +105,7 @@ export function AuthForm({
   return (
     <div>
       <Button
-        className="border-border bg-background text-foreground hover:bg-muted h-11 w-full rounded-xl shadow-none"
+        className="border-border bg-background/80 text-foreground hover:bg-muted h-12 w-full rounded-xl shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
         disabled={busy || !authConfigured}
         onClick={signInWithGoogle}
         type="button"
@@ -189,7 +189,7 @@ export function AuthForm({
           </p>
         )}
         <Button
-          className="h-11 w-full rounded-xl"
+          className="h-12 w-full rounded-xl shadow-[0_8px_20px_var(--accent-glow)] transition-all hover:-translate-y-px hover:shadow-md"
           disabled={busy || !authConfigured}
           type="submit"
         >

@@ -81,20 +81,20 @@ const sampleResponse = [
 
 export default function Home() {
   return (
-    <main>
+    <main className="landing-shell">
       <a
         className="focus:bg-background sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:px-4 focus:py-3"
         href="#main-content"
       >
         Skip to content
       </a>
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+      <header className="site-header mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
         <a
           aria-label="Veritas home"
           className="flex items-center gap-2.5"
           href="#top"
         >
-          <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl">
+          <span className="brand-mark text-primary-foreground grid size-9 place-items-center rounded-xl">
             <ShieldCheck aria-hidden="true" size={19} />
           </span>
           <span className="text-lg font-semibold tracking-tight">
@@ -167,7 +167,7 @@ export default function Home() {
               <h1 className="mt-7 max-w-2xl text-[3.4rem] leading-[1.02] font-semibold tracking-[-0.065em] sm:text-7xl lg:text-[5.25rem]">
                 Verify before
                 <br className="hidden sm:block" /> you{" "}
-                <span className="text-primary">share.</span>
+                <span className="hero-title-accent">share.</span>
               </h1>
               <p className="text-muted-foreground mt-6 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
                 News moves fast. Take a moment to understand what a story says,
@@ -201,7 +201,7 @@ export default function Home() {
 
             <div
               aria-label="Illustration of the Veritas approach: a claim, considered signals, and a path to verify"
-              className="relative mx-auto w-full max-w-[540px] lg:ml-auto"
+              className="hero-float relative mx-auto w-full max-w-[540px] lg:ml-auto"
             >
               <div
                 aria-hidden="true"
@@ -294,7 +294,7 @@ export default function Home() {
           <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
             {steps.map(({ description, icon: Icon, number, title }) => (
               <Card
-                className="group hover:border-primary/30 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-md"
+                className="step-card group hover:border-primary/30 rounded-2xl"
                 key={number}
               >
                 <CardContent className="p-6 sm:p-7">
@@ -349,7 +349,7 @@ export default function Home() {
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               {features.map(({ description, icon: Icon, title }) => (
                 <article
-                  className="border-border bg-background rounded-2xl border p-5 sm:p-6"
+                  className="feature-card border-border bg-background rounded-2xl border p-5 sm:p-6"
                   key={title}
                 >
                   <span className="bg-muted text-primary grid size-10 place-items-center rounded-xl">
@@ -453,7 +453,7 @@ export default function Home() {
           className="text-foreground flex items-center gap-2 font-semibold tracking-tight"
           href="#top"
         >
-          <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-lg">
+          <span className="brand-mark text-primary-foreground grid size-7 place-items-center rounded-lg">
             <ShieldCheck aria-hidden="true" size={14} />
           </span>
           veritas<span className="text-primary -ml-2">.</span>
