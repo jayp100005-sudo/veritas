@@ -133,10 +133,10 @@ export default function Home() {
             Sign in
           </Link>
           <Button asChild className="hidden sm:inline-flex">
-            <a href="#how-it-works">
-              Explore Veritas{" "}
+            <Link href="/workspace">
+              Open workspace{" "}
               <ArrowRight aria-hidden="true" className="ml-2" size={15} />
-            </a>
+            </Link>
           </Button>
         </div>
       </header>
@@ -175,14 +175,14 @@ export default function Home() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button asChild className="h-12 rounded-xl px-6 text-[15px]">
-                  <a href="#how-it-works">
-                    See how it works{" "}
+                  <Link href="/workspace">
+                    Start a verification{" "}
                     <ArrowUpRight
                       aria-hidden="true"
                       className="ml-2"
                       size={16}
                     />
-                  </a>
+                  </Link>
                 </Button>
                 <a
                   className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium transition-colors"
