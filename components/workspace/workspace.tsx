@@ -196,9 +196,9 @@ export function Workspace() {
   }
 
   return (
-    <main className="min-h-screen">
-      <header className="border-border bg-background/85 sticky top-0 z-30 border-b backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-7">
+    <main className="workspace-shell min-h-screen">
+      <header className="border-border surface-glass sticky top-0 z-30 border-b">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-7">
           <div className="flex items-center gap-4">
             <Link
               href="/"
@@ -207,7 +207,7 @@ export function Workspace() {
             >
               <ArrowLeft size={17} />
             </Link>
-            <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl">
+            <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl shadow-[0_5px_16px_color-mix(in_srgb,var(--primary)_24%,transparent)]">
               <ShieldCheck size={18} />
             </span>
             <div>
@@ -231,21 +231,22 @@ export function Workspace() {
           </div>
         </div>
       </header>
-      <div className="mx-auto grid max-w-7xl gap-7 px-4 py-8 sm:px-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:py-11">
+      <div className="mx-auto grid max-w-7xl gap-7 px-4 py-8 sm:px-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-9 lg:py-12">
         <section className="min-w-0">
-          <div className="mb-7">
-            <p className="text-primary text-xs font-semibold tracking-[.15em] uppercase">
-              A clearer view of the story
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">
+          <div className="workspace-enter mb-7">
+            <span className="border-primary/15 bg-primary/[.06] text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide">
+              <Sparkles size={13} aria-hidden="true" />
+              Evidence-led review
+            </span>
+            <h1 className="mt-4 text-3xl font-semibold tracking-[-.055em] sm:text-[2.65rem] sm:leading-[1.08]">
               What should we verify?
             </h1>
-            <p className="text-muted-foreground mt-2 max-w-xl text-sm leading-6">
+            <p className="text-muted-foreground mt-3 max-w-xl text-sm leading-6 sm:text-[15px] sm:leading-7">
               Add an article, claim, or screenshot. We’ll assess available
               evidence and explain what remains uncertain.
             </p>
           </div>
-          <Card className="overflow-hidden rounded-2xl shadow-sm">
+          <Card className="workspace-enter border-border/90 overflow-hidden rounded-[1.4rem] shadow-[0_22px_70px_-48px_rgba(15,38,62,.38)]">
             <div
               className="border-border flex gap-1 border-b p-2"
               role="tablist"
@@ -272,7 +273,7 @@ export function Workspace() {
                 Article URL
               </button>
             </div>
-            <CardContent className="space-y-4 p-4 sm:p-6">
+            <CardContent className="space-y-5 p-4 sm:p-6 lg:p-7">
               {mode === "text" ? (
                 <label className="block">
                   <span className="mb-2 block text-sm font-medium">
@@ -284,7 +285,7 @@ export function Workspace() {
                     rows={8}
                     maxLength={1000000}
                     placeholder="Paste the article or the specific claim you want to check…"
-                    className="border-border bg-background placeholder:text-muted-foreground/70 focus:border-primary focus:ring-primary/20 w-full resize-y rounded-xl border px-4 py-3 text-sm leading-6 outline-none focus:ring-4"
+                    className="border-border bg-background/80 placeholder:text-muted-foreground/70 focus:border-primary focus:ring-primary/15 min-h-48 w-full resize-y rounded-2xl border px-4 py-4 text-sm leading-7 transition-shadow outline-none focus:ring-4"
                   />
                   <span className="text-muted-foreground mt-1 block text-right text-xs">
                     {text.length.toLocaleString()} characters
@@ -332,7 +333,7 @@ export function Workspace() {
                   const file = event.dataTransfer.files[0];
                   if (file?.type.startsWith("image/")) setImage(file);
                 }}
-                className="border-border hover:border-primary/50 rounded-xl border border-dashed p-4 transition-colors"
+                className="border-border bg-muted/20 hover:border-primary/50 rounded-2xl border border-dashed p-4 transition-colors sm:p-5"
               >
                 <input
                   ref={fileRef}
@@ -468,7 +469,7 @@ export function Workspace() {
           {result && <Results result={result} />}
         </section>
         <aside className="space-y-4">
-          <Card className="rounded-2xl">
+          <Card className="surface-glass rounded-2xl">
             <CardContent className="p-5">
               <div className="flex items-center gap-3">
                 <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-xl">
@@ -488,7 +489,7 @@ export function Workspace() {
               </div>
             </CardContent>
           </Card>
-          <Card className="rounded-2xl">
+          <Card className="surface-glass rounded-2xl">
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold">Recent analyses</h2>
