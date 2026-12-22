@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+:root { --ink: #182522; --muted: #6d7a74; --paper: #f5f6f2; --line: #e2e7e1; --green: #176a53; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+button, textarea, input { font: inherit; }
+::selection { background: #c9e5d8; }
