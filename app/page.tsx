@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -125,6 +126,12 @@ export default function Home() {
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
+          <Link
+            className="text-muted-foreground hover:text-foreground rounded-lg px-2 py-2 text-sm font-medium transition-colors"
+            href="/login"
+          >
+            Sign in
+          </Link>
           <Button asChild className="hidden sm:inline-flex">
             <a href="#how-it-works">
               Explore Veritas{" "}

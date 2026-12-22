@@ -1,0 +1,130 @@
+import Link from "next/link";
+import { ArrowLeft, BookOpenCheck, ShieldCheck, Sparkles } from "lucide-react";
+import { AuthForm } from "@/components/auth-form";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Card, CardContent } from "@/components/ui/card";
+
+type AuthLayoutProps = {
+  mode: "login" | "signup";
+  nextPath?: string;
+  error?: string;
+};
+
+export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
+  const isSignup = mode === "signup";
+  const authConfigured = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+  return (
+    <main className="bg-background min-h-screen">
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+        <Link
+          aria-label="Veritas home"
+          className="flex items-center gap-2.5"
+          href="/"
+        >
+          <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl">
+            <ShieldCheck aria-hidden="true" size={19} />
+          </span>
+          <span className="text-lg font-semibold tracking-tight">
+            veritas<span className="text-primary">.</span>
+          </span>
+        </Link>
+        <ThemeToggle />
+      </header>
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-8 pb-16 sm:px-8 sm:pt-12 lg:grid-cols-[1fr_.8fr] lg:items-center lg:gap-20 lg:px-12 lg:pb-24">
+        <section className="hidden lg:block">
+          <div className="border-border bg-card text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium">
+            <Sparkles aria-hidden="true" className="text-primary" size={14} />A
+            clearer way to read what matters
+          </div>
+          <h1 className="mt-7 max-w-xl text-5xl leading-[1.06] font-semibold tracking-[-0.06em]">
+            A little more context.
+            <br />
+            <span className="text-primary">A lot more clarity.</span>
+          </h1>
+          <p className="text-muted-foreground mt-5 max-w-lg text-base leading-8">
+            Save a place for thoughtful verification and keep the sources and
+            questions that help you look closer.
+          </p>
+          <div className="border-border bg-card mt-10 flex max-w-lg items-start gap-3 rounded-2xl border p-4">
+            <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-xl">
+              <BookOpenCheck aria-hidden="true" size={17} />
+            </span>
+            <p className="text-muted-foreground text-sm leading-6">
+              Veritas offers AI-assisted assessments, not absolute truth. Your
+              judgment and reliable sources come first.
+            </p>
+          </div>
+        </section>
+        <section
+          aria-labelledby="auth-title"
+          className="mx-auto w-full max-w-md"
+        >
+          <Link
+            className="text-muted-foreground hover:text-foreground mb-5 inline-flex items-center gap-2 text-sm transition-colors"
+            href="/"
+          >
+            <ArrowLeft aria-hidden="true" size={15} />
+            Back to Veritas
+          </Link>
+          <Card className="border-border rounded-3xl shadow-[0_24px_80px_-48px_rgba(16,34,54,.3)]">
+            <CardContent className="p-6 sm:p-8">
+              <div className="mb-7">
+                <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+                  Your Veritas account
+                </p>
+                <h1
+                  className="mt-2 text-2xl font-semibold tracking-[-0.035em]"
+                  id="auth-title"
+                >
+                  {isSignup ? "Create your account" : "Welcome back"}
+                </h1>
+                <p className="text-muted-foreground mt-2 text-sm leading-6">
+                  {isSignup
+                    ? "Get started with a more considered way to verify."
+                    : "Sign in to continue to your workspace."}
+                </p>
+              </div>
+              {!authConfigured && (
+                <p
+                  className="text-foreground mb-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3.5 py-3 text-sm"
+                  role="status"
+                >
+                  Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+                  <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
+                  <code>.env.local</code> to enable authentication.
+                </p>
+              )}
+              {error === "auth_callback" && (
+                <p
+                  className="mb-4 rounded-xl border border-red-500/20 bg-red-500/5 px-3.5 py-3 text-sm text-red-700 dark:text-red-300"
+                  role="alert"
+                >
+                  That sign-in link expired or could not be verified. Please try
+                  again.
+                </p>
+              )}
+              <AuthForm
+                authConfigured={authConfigured}
+                initialError={
+                  error &&
+                  !["supabase_not_configured", "auth_callback"].includes(error)
+                    ? "Sign-in could not be completed. Please try again."
+                    : undefined
+                }
+                mode={mode}
+                nextPath={nextPath}
+              />
+            </CardContent>
+          </Card>
+          <p className="text-muted-foreground mt-5 text-center text-xs leading-5">
+            By continuing, you agree to use Veritas thoughtfully and verify
+            important claims independently.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}
