@@ -134,6 +134,7 @@ async function runAnalysis(
     model,
     timeoutMs: options.timeoutMs,
     retries: options.retries,
+    signal: options.signal,
   };
   const claims = await extractClaims(text, provider, agentOptions);
   // Evidence searches fan out per claim and preserve each provider response's own citations.

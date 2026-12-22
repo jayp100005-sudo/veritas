@@ -19,6 +19,7 @@ export type AgentCallOptions = {
   timeoutMs?: number;
   retries?: number;
   model?: string;
+  signal?: AbortSignal;
 };
 
 /** The existing Gemini SDK is kept behind this injectable, typed boundary. */
@@ -100,10 +101,20 @@ export function createGeminiProvider(
       const model = options.model || getGeminiModel();
       const timeoutMs = options.timeoutMs ?? 25_000;
       const retries = options.retries ?? 2;
+      if (options.signal?.aborted)
+        throw new AiPipelineError(
+          "AI_TIMEOUT",
+          "The AI analysis timed out. Please try again.",
+        );
       let lastError: unknown;
       for (let attempt = 0; attempt <= retries; attempt += 1) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const abortFromRequest = () => controller.abort();
+        options.signal?.addEventListener("abort", abortFromRequest, {
+          once: true,
+        });
+        if (options.signal?.aborted) controller.abort();
         try {
           const response = await client.models.generateContent({
             model,
@@ -137,6 +148,7 @@ export function createGeminiProvider(
             );
         } finally {
           clearTimeout(timer);
+          options.signal?.removeEventListener("abort", abortFromRequest);
         }
       }
       if (getHttpStatus(lastError) === 429) {

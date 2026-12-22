@@ -1,81 +1,37 @@
-import { NextResponse } from "next/server";
+import { analyzeRequestSchema, parseJson } from "@/lib/validation/api";
+import { runAnalysis, parseBody } from "@/lib/api/analysis";
+import { enforceRateLimit, withApi } from "@/lib/api/controls";
+import { validatePublicUrl } from "@/lib/api/url-extractor";
+import { validateImageUpload } from "@/lib/validation/upload";
 import { z } from "zod";
-import { analyzeNews } from "@/lib/ai/pipeline";
-import { AiPipelineError } from "@/lib/ai/errors";
-import { finalResultSchema } from "@/lib/ai/schemas";
-import { extractImageText } from "@/lib/ai/image-extractor";
 
 export const runtime = "nodejs";
+export const maxDuration = 120;
 
-const requestSchema = z.object({
-  text: z.string().max(1_000_000).optional(),
-  sourceUrl: z.string().max(2_048).optional(),
-});
-
-function errorResponse(code: string, message: string, status: number) {
-  return NextResponse.json({ error: { code, message } }, { status });
-}
-
-export async function POST(request: Request) {
-  try {
-    const form = await request.formData();
-    const parsed = requestSchema.safeParse({
-      text: form.get("text") || undefined,
-      sourceUrl: form.get("sourceUrl") || undefined,
-    });
-    if (!parsed.success)
-      return errorResponse(
-        "INVALID_INPUT",
-        "Check the article text and URL, then try again.",
-        400,
-      );
-
-    const image = form.get("image");
-    let text = parsed.data.text?.trim() ?? "";
-    if (image instanceof File) {
-      if (!image.type.startsWith("image/") || image.size > 8 * 1024 * 1024)
-        return errorResponse(
-          "INVALID_IMAGE",
-          "Upload a supported image smaller than 8 MB.",
-          400,
-        );
-      const extracted = await extractImageText(image);
-      text = [text, extracted].filter(Boolean).join("\n\n");
-    }
-    if (!text)
-      return errorResponse(
-        "EMPTY_INPUT",
-        "Add article text or upload a screenshot with readable text.",
-        400,
-      );
-
-    const result = await analyzeNews({
-      text,
-      sourceUrl: parsed.data.sourceUrl,
-    });
-    return NextResponse.json({
-      data: finalResultSchema.parse(result),
-      is_partial: false,
-    });
-  } catch (error) {
-    if (error instanceof AiPipelineError) {
-      const status =
-        error.code === "AI_INVALID_INPUT"
-          ? 400
-          : error.code === "AI_RATE_LIMITED" ||
-              error.code === "AI_QUOTA_EXHAUSTED"
-            ? 429
-            : error.code === "AI_TIMEOUT"
-              ? 504
-              : error.code === "AI_NOT_CONFIGURED"
-                ? 503
-                : 502;
-      return errorResponse(error.code, error.message, status);
-    }
-    return errorResponse(
-      "ANALYSIS_FAILED",
-      "We couldn’t complete the analysis. Please try again.",
-      500,
+export async function POST(request: Request): Promise<Response> {
+  return withApi(request, "/api/analyze", async () => {
+    const body = parseJson(
+      analyzeRequestSchema.extend({ image: z.unknown().optional() }),
+      await parseBody(request),
     );
-  }
+    let text = body.text?.trim() ?? "";
+    let imageBytes: Buffer | undefined;
+    if ("image" in body && body.image !== undefined) {
+      const image = await validateImageUpload(body.image);
+      enforceRateLimit(request, "image-extract", 15);
+      imageBytes = Buffer.from(await image.arrayBuffer());
+      const { extractImageText } = await import("@/lib/ai/image-extractor");
+      text = [text, await extractImageText(image)].filter(Boolean).join("\n\n");
+    }
+    const sourceUrl = body.sourceUrl
+      ? validatePublicUrl(body.sourceUrl).href
+      : undefined;
+    const output = await runAnalysis(request, {
+      text,
+      sourceUrl,
+      inputType: sourceUrl ? "url" : "text",
+      dedupeMaterial: imageBytes,
+    });
+    return { data: output };
+  });
 }
