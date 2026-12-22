@@ -1,7 +1,15 @@
 import Link from "next/link";
-import { ArrowLeft, BookOpenCheck, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenCheck,
+  CircleDashed,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { AuthForm } from "@/components/auth-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 type AuthLayoutProps = {
@@ -79,24 +87,20 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
                   className="mt-2 text-2xl font-semibold tracking-[-0.035em]"
                   id="auth-title"
                 >
-                  {isSignup ? "Create your account" : "Welcome back"}
+                  {!authConfigured
+                    ? "Account access is not available yet"
+                    : isSignup
+                      ? "Create your account"
+                      : "Welcome back"}
                 </h1>
                 <p className="text-muted-foreground mt-2 text-sm leading-6">
-                  {isSignup
-                    ? "Get started with a more considered way to verify."
-                    : "Sign in to continue to your workspace."}
+                  {!authConfigured
+                    ? "You can still explore the verification workspace."
+                    : isSignup
+                      ? "Get started with a more considered way to verify."
+                      : "Sign in to continue to your workspace."}
                 </p>
               </div>
-              {!authConfigured && (
-                <p
-                  className="text-foreground mb-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-3.5 py-3 text-sm"
-                  role="status"
-                >
-                  Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-                  <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-                  <code>.env.local</code> to enable authentication.
-                </p>
-              )}
               {error === "auth_callback" && (
                 <p
                   className="mb-4 rounded-xl border border-red-500/20 bg-red-500/5 px-3.5 py-3 text-sm text-red-700 dark:text-red-300"
@@ -106,22 +110,60 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
                   again.
                 </p>
               )}
-              <AuthForm
-                authConfigured={authConfigured}
-                initialError={
-                  error &&
-                  !["supabase_not_configured", "auth_callback"].includes(error)
-                    ? "Sign-in could not be completed. Please try again."
-                    : undefined
-                }
-                mode={mode}
-                nextPath={nextPath}
-              />
+              {authConfigured ? (
+                <AuthForm
+                  authConfigured={authConfigured}
+                  initialError={
+                    error &&
+                    !["supabase_not_configured", "auth_callback"].includes(
+                      error,
+                    )
+                      ? "Sign-in could not be completed. Please try again."
+                      : undefined
+                  }
+                  mode={mode}
+                  nextPath={nextPath}
+                />
+              ) : (
+                <div
+                  className="border-border bg-muted/35 rounded-2xl border p-4 sm:p-5"
+                  role="status"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-xl">
+                      <CircleDashed aria-hidden="true" size={19} />
+                    </span>
+                    <div>
+                      <h2 className="text-sm font-semibold">
+                        Explore Veritas now
+                      </h2>
+                      <p className="text-muted-foreground mt-1 text-sm leading-6">
+                        The verification workspace is open while account access
+                        is being prepared.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    asChild
+                    className="mt-4 h-11 w-full rounded-xl sm:w-auto"
+                  >
+                    <Link href="/workspace">
+                      Open workspace
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="ml-2"
+                        size={16}
+                      />
+                    </Link>
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
           <p className="text-muted-foreground mt-5 text-center text-xs leading-5">
-            By continuing, you agree to use Veritas thoughtfully and verify
-            important claims independently.
+            {authConfigured
+              ? "By continuing, you agree to use Veritas thoughtfully and verify important claims independently."
+              : "Veritas provides AI-assisted assessments, not absolute truth. Verify important claims with reliable sources."}
           </p>
         </section>
       </div>
