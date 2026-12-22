@@ -5,32 +5,34 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f9fc;
+  --background: #f8fafc;
   --foreground: #142235;
   --card: #ffffff;
   --muted: #eef2f7;
   --muted-foreground: #68778b;
   --border: #e1e7ef;
-  --primary: #087e82;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --ring: #087e82;
+  --ring: #2563eb;
+  --secondary: #059669;
   --navy: #142235;
-  --accent-glow: rgb(8 126 130 / 14%);
+  --accent-glow: rgb(37 99 235 / 13%);
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0b1421;
+  --background: #080f1e;
   --foreground: #e8eef7;
-  --card: #111d2c;
-  --muted: #19283a;
+  --card: #101b2d;
+  --muted: #18263b;
   --muted-foreground: #9baabd;
   --border: #26364a;
-  --primary: #42c2ba;
-  --primary-foreground: #071a20;
-  --ring: #42c2ba;
+  --primary: #60a5fa;
+  --primary-foreground: #071426;
+  --ring: #60a5fa;
+  --secondary: #34d399;
   --navy: #e8eef7;
-  --accent-glow: rgb(66 194 186 / 12%);
+  --accent-glow: rgb(96 165 250 / 12%);
 }
 
 @theme inline {
@@ -42,6 +44,7 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
   --color-ring: var(--ring);
   --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
 }
@@ -73,15 +76,15 @@ body {
   backdrop-filter: blur(18px);
 }
 .brand-mark {
-  background: linear-gradient(145deg, #0c9292, #075d70);
-  box-shadow: 0 7px 18px rgb(8 126 130 / 22%);
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 7px 18px rgb(37 99 235 / 24%);
 }
 .dark .brand-mark {
-  background: linear-gradient(145deg, #57d4c6, #26a6a5);
-  box-shadow: 0 7px 20px rgb(66 194 186 / 16%);
+  background: linear-gradient(145deg, #60a5fa, #3b82f6);
+  box-shadow: 0 7px 20px rgb(96 165 250 / 18%);
 }
 .hero-title-accent {
-  background: linear-gradient(110deg, var(--primary), #43aaa3 74%, #6c9cb4);
+  background: linear-gradient(110deg, var(--primary), #3b82f6 74%, #93c5fd);
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }

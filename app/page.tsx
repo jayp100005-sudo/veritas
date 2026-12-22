@@ -367,7 +367,7 @@ export default function Home() {
                   We’re shaping a developer-friendly API for bringing structured
                   credibility context into your own tools and workflows.
                 </p>
-                <span className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#70d8ce]">
+                <span className="text-secondary mt-7 inline-flex items-center gap-2 text-sm font-semibold">
                   API preview <ArrowUpRight aria-hidden="true" size={15} />
                 </span>
               </div>
@@ -378,7 +378,7 @@ export default function Home() {
                 <div className="mb-4 flex items-center justify-between text-xs text-slate-400">
                   <span>assessment.preview</span>
                   <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-[#70d8ce]" />
+                    <span className="bg-secondary size-1.5 rounded-full" />
                     Example
                   </span>
                 </div>
@@ -485,11 +485,11 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-        <div className="final-cta relative overflow-hidden rounded-[1.6rem] bg-[#102233] px-6 py-10 text-white sm:px-10 sm:py-12 lg:px-14">
-          <div className="pointer-events-none absolute -top-32 right-0 size-96 rounded-full bg-teal-300/10 blur-3xl" />
+        <div className="final-cta relative overflow-hidden rounded-[1.6rem] bg-[#0b1526] px-6 py-10 text-white sm:px-10 sm:py-12 lg:px-14">
+          <div className="bg-primary/15 pointer-events-none absolute -top-32 right-0 size-96 rounded-full blur-3xl" />
           <div className="relative flex flex-col gap-7 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-[.16em] text-[#75d6ce] uppercase">
+              <p className="text-secondary text-xs font-semibold tracking-[.16em] uppercase">
                 Make the next share a thoughtful one
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">
@@ -502,7 +502,7 @@ export default function Home() {
             </div>
             <Button
               asChild
-              className="h-12 shrink-0 rounded-xl bg-[#75d6ce] px-5 text-[#102233] hover:bg-[#8be1da]"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 h-12 shrink-0 rounded-xl px-5"
             >
               <Link href="/workspace">
                 Start verifying <ArrowUpRight className="ml-2" size={16} />

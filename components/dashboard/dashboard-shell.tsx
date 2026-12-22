@@ -187,7 +187,7 @@ export function DashboardShell({
               </p>
             </div>
             <div className="text-muted-foreground flex items-center gap-2 text-xs">
-              <span className="size-2 rounded-full bg-emerald-500" />
+              <span className="bg-secondary size-2 rounded-full" />
               Private workspace
             </div>
           </div>
@@ -219,7 +219,7 @@ export function DashboardShell({
                 <span className="text-muted-foreground text-xs font-medium">
                   Recent average score
                 </span>
-                <span className="grid size-9 place-items-center rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300">
+                <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-xl">
                   <BarChart3 size={17} />
                 </span>
               </div>
@@ -232,7 +232,7 @@ export function DashboardShell({
                   : `From the ${analyses.length} most recent saved analyses`}
               </p>
             </article>
-            <article className="dashboard-quick border-border rounded-2xl border bg-[#102233] p-5 text-white sm:col-span-2 xl:col-span-1">
+            <article className="dashboard-quick border-border rounded-2xl border bg-[#0b1526] p-5 text-white sm:col-span-2 xl:col-span-1">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs font-medium text-white/60">
@@ -242,13 +242,13 @@ export function DashboardShell({
                     Make room for context.
                   </h2>
                 </div>
-                <span className="grid size-9 place-items-center rounded-xl bg-white/10 text-[#75d6ce]">
+                <span className="text-secondary grid size-9 place-items-center rounded-xl bg-white/10">
                   <ArrowDownRight size={18} />
                 </span>
               </div>
               <Link
                 href="/workspace"
-                className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#75d6ce] transition-all hover:gap-3"
+                className="text-secondary mt-5 inline-flex items-center gap-2 text-sm font-semibold transition-all hover:gap-3"
               >
                 Open verification workspace <ArrowRight size={15} />
               </Link>
