@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import { AnalysisPreview } from "@/components/landing/analysis-preview";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -199,75 +200,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div
-              aria-label="Illustration of the Veritas approach: a claim, considered signals, and a path to verify"
-              className="hero-float relative mx-auto w-full max-w-[540px] lg:ml-auto"
-            >
-              <div
-                aria-hidden="true"
-                className="border-primary/10 bg-primary/[0.025] absolute -inset-5 rounded-[2.3rem] border sm:-inset-7"
-              />
-              <Card className="border-border/90 bg-card/95 relative overflow-hidden rounded-[1.75rem] shadow-[0_28px_90px_-45px_rgba(15,38,62,.28)] backdrop-blur-sm">
-                <div className="border-border flex items-center justify-between border-b px-5 py-4 sm:px-7">
-                  <div className="flex items-center gap-3">
-                    <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-xl">
-                      <FileSearch aria-hidden="true" size={17} />
-                    </span>
-                    <div>
-                      <div className="text-sm font-semibold">A closer look</div>
-                      <div className="text-muted-foreground mt-0.5 text-xs">
-                        A framework for the next question
-                      </div>
-                    </div>
-                  </div>
-                  <span className="border-border text-muted-foreground rounded-full border px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] uppercase">
-                    Illustrative
-                  </span>
-                </div>
-                <CardContent className="space-y-3.5 p-5 sm:p-7">
-                  <div className="border-border bg-background rounded-2xl border p-4 sm:p-5">
-                    <div className="text-muted-foreground flex items-center gap-2 text-[10px] font-semibold tracking-[0.15em] uppercase">
-                      <MessageSquareQuote aria-hidden="true" size={13} />
-                      The claim
-                    </div>
-                    <p className="mt-3 text-[15px] leading-6 font-medium tracking-[-0.015em]">
-                      “A new report changes everything we know about the issue.”
-                    </p>
-                  </div>
-                  <div className="flex justify-center">
-                    <span className="border-border h-5 border-l border-dashed" />
-                  </div>
-                  <div className="border-primary/20 bg-primary/[0.045] rounded-2xl border p-4 sm:p-5">
-                    <div className="text-primary flex items-center gap-2 text-xs font-semibold">
-                      <Sparkles aria-hidden="true" size={14} />
-                      What to examine
-                    </div>
-                    <p className="text-muted-foreground mt-2 text-sm leading-6">
-                      Find the original report. Check who produced it, how the
-                      evidence was gathered, and whether independent sources
-                      confirm its findings.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    {["Evidence", "Context", "Corroboration"].map(
-                      (item, index) => (
-                        <div
-                          className="bg-muted/70 rounded-xl px-2 py-3 text-center"
-                          key={item}
-                        >
-                          <span className="bg-card text-primary mx-auto grid size-5 place-items-center rounded-full text-[10px] font-semibold">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          <span className="text-muted-foreground mt-2 block text-[10px] font-medium sm:text-[11px]">
-                            {item}
-                          </span>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+            <AnalysisPreview />
           </div>
         </section>
 
@@ -366,6 +299,53 @@ export default function Home() {
         </section>
 
         <section
+          aria-labelledby="capabilities-title"
+          className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12"
+        >
+          <div className="border-border bg-card relative overflow-hidden rounded-[1.6rem] border p-6 sm:p-9 lg:p-11">
+            <div className="bg-primary/10 pointer-events-none absolute -top-32 -right-28 size-80 rounded-full blur-3xl" />
+            <div className="relative">
+              <p className="text-primary text-xs font-semibold tracking-[.16em] uppercase">
+                Grounded by design
+              </p>
+              <div className="mt-3 grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-end">
+                <div>
+                  <h2
+                    className="max-w-lg text-3xl font-semibold tracking-[-.05em] sm:text-4xl"
+                    id="capabilities-title"
+                  >
+                    Useful signals. Clear limits.
+                  </h2>
+                  <p className="text-muted-foreground mt-4 max-w-lg text-sm leading-7 sm:text-base">
+                    Veritas organizes evidence so you can inspect the reasoning
+                    and decide what deserves more attention.
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    ["Up to 5", "distinct claims per review"],
+                    ["Grounded", "source URLs only"],
+                    ["4 verdicts", "including unverifiable"],
+                  ].map(([value, label]) => (
+                    <div
+                      key={value}
+                      className="border-border bg-background/75 rounded-2xl border p-4"
+                    >
+                      <p className="text-primary text-xl font-semibold tracking-tight">
+                        {value}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs leading-5">
+                        {label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
           aria-labelledby="api-title"
           className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12"
           id="developers"
@@ -446,6 +426,91 @@ export default function Home() {
           </div>
         </section>
       </div>
+
+      <section
+        aria-labelledby="faq-title"
+        className="border-border bg-card/50 border-t"
+      >
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 md:grid-cols-[.75fr_1.25fr] lg:px-12 lg:py-24">
+          <div>
+            <p className="text-primary text-xs font-semibold tracking-[.16em] uppercase">
+              A few clear answers
+            </p>
+            <h2
+              id="faq-title"
+              className="mt-3 text-3xl font-semibold tracking-[-.045em]"
+            >
+              Before you begin.
+            </h2>
+            <p className="text-muted-foreground mt-3 max-w-sm text-sm leading-6">
+              Verification is a process. Here is what to expect from an
+              AI-assisted assessment.
+            </p>
+          </div>
+          <div className="divide-border divide-y">
+            {[
+              [
+                "Does Veritas decide what is true?",
+                "No. It organizes available claims and evidence into an assessment. Results can be incomplete or mistaken, so review the cited sources and use your judgment.",
+              ],
+              [
+                "Where do the source links come from?",
+                "Source links are taken from the AI provider’s search grounding metadata. If no grounded source URLs are returned, Veritas says so instead of creating citations.",
+              ],
+              [
+                "What does “Unverifiable” mean?",
+                "It means the available evidence was not enough to support or contradict the extracted claims. It does not mean that the claims are false.",
+              ],
+              [
+                "Can I verify a screenshot or a link?",
+                "Yes. The workspace accepts article text and screenshots. You can submit a public article URL directly, or provide text with a URL as context.",
+              ],
+            ].map(([question, answer]) => (
+              <details key={question} className="faq-item group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <span className="border-border text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full border transition-transform group-open:rotate-45">
+                    <span aria-hidden="true" className="text-lg leading-none">
+                      +
+                    </span>
+                  </span>
+                </summary>
+                <p className="text-muted-foreground max-w-2xl pt-3 pr-10 text-sm leading-6">
+                  {answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+        <div className="final-cta relative overflow-hidden rounded-[1.6rem] bg-[#102233] px-6 py-10 text-white sm:px-10 sm:py-12 lg:px-14">
+          <div className="pointer-events-none absolute -top-32 right-0 size-96 rounded-full bg-teal-300/10 blur-3xl" />
+          <div className="relative flex flex-col gap-7 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-[.16em] text-[#75d6ce] uppercase">
+                Make the next share a thoughtful one
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-.045em] sm:text-4xl">
+                Take a closer look first.
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-white/65">
+                Bring a claim, article, or screenshot into the verification
+                workspace and follow the evidence from there.
+              </p>
+            </div>
+            <Button
+              asChild
+              className="h-12 shrink-0 rounded-xl bg-[#75d6ce] px-5 text-[#102233] hover:bg-[#8be1da]"
+            >
+              <Link href="/workspace">
+                Start verifying <ArrowUpRight className="ml-2" size={16} />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
 
       <footer className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-xs sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
         <a

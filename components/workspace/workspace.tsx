@@ -136,10 +136,17 @@ export function Workspace() {
       if (text.trim()) form.set("text", text.trim());
       if (sourceUrl.trim()) form.set("sourceUrl", sourceUrl.trim());
       if (image) form.set("image", image);
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        body: form,
-      });
+      const urlOnly = Boolean(sourceUrl.trim() && !text.trim() && !image);
+      const response = urlOnly
+        ? await fetch("/api/verify-url", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ url: sourceUrl.trim() }),
+          })
+        : await fetch("/api/analyze", {
+            method: "POST",
+            body: form,
+          });
       const payload: unknown = await response.json();
       if (!response.ok) {
         const message =
@@ -161,7 +168,12 @@ export function Workspace() {
         throw new Error(
           "The analysis response was incomplete. Please try again.",
         );
-      const parsed = finalResultSchema.safeParse(payload.data);
+      const data = payload.data;
+      const resultValue =
+        typeof data === "object" && data !== null && "result" in data
+          ? data.result
+          : data;
+      const parsed = finalResultSchema.safeParse(resultValue);
       if (!parsed.success)
         throw new Error(
           "The analysis response could not be validated. Please try again.",
@@ -304,8 +316,9 @@ export function Workspace() {
                     className="border-border bg-background placeholder:text-muted-foreground/70 focus:border-primary focus:ring-primary/20 w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-4"
                   />
                   <p className="text-muted-foreground mt-2 text-xs">
-                    The URL is used as source context; paste the article text
-                    below for claim and evidence analysis.
+                    With a URL alone, Veritas retrieves the public article. When
+                    text is supplied too, it analyzes that text and uses the URL
+                    as source context.
                   </p>
                 </label>
               )}
@@ -405,7 +418,12 @@ export function Workspace() {
                 </p>
                 <Button
                   onClick={analyze}
-                  disabled={busy || (!text.trim() && !image)}
+                  disabled={
+                    busy ||
+                    (!text.trim() &&
+                      !image &&
+                      !(mode === "url" && sourceUrl.trim()))
+                  }
                   className="h-11 rounded-xl px-5"
                 >
                   {busy ? (

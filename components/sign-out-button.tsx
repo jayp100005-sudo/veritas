@@ -6,7 +6,7 @@ import { LogOut, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/db/supabase-browser";
 
-export function SignOutButton() {
+export function SignOutButton({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -19,7 +19,14 @@ export function SignOutButton() {
   }
 
   return (
-    <Button disabled={busy} onClick={signOut} variant="outline">
+    <Button
+      aria-label={compact ? "Sign out" : undefined}
+      disabled={busy}
+      onClick={signOut}
+      size={compact ? "icon" : "default"}
+      title={compact ? "Sign out" : undefined}
+      variant="outline"
+    >
       {busy ? (
         <LoaderCircle
           aria-hidden="true"
@@ -29,7 +36,7 @@ export function SignOutButton() {
       ) : (
         <LogOut aria-hidden="true" className="mr-2" size={15} />
       )}
-      Sign out
+      {!compact && "Sign out"}
     </Button>
   );
 }

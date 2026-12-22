@@ -126,6 +126,29 @@ body {
     0 30px 80px -48px rgb(15 38 62 / 35%),
     0 1px 2px rgb(15 38 62 / 4%);
 }
+.dashboard-shell {
+  background:
+    radial-gradient(ellipse at 90% 5%, var(--accent-glow), transparent 28rem),
+    var(--background);
+}
+.dashboard-sidebar {
+  transition: width 200ms ease;
+}
+.dashboard-metric {
+  box-shadow: 0 10px 32px -30px rgb(15 38 62 / 25%);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.dashboard-metric:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  box-shadow: 0 18px 38px -30px rgb(15 38 62 / 32%);
+}
+.faq-item[open] summary {
+  color: var(--primary);
+}
 .workspace-shell {
   position: relative;
   isolation: isolate;
@@ -166,6 +189,11 @@ body {
 .surface-glass {
   background: color-mix(in srgb, var(--card) 88%, transparent);
   backdrop-filter: blur(16px);
+}
+@media (max-width: 639px) {
+  .hero-float {
+    animation: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .workspace-enter {
