@@ -5,17 +5,21 @@ export const claimExtractorSchema = z.object({
     .array(z.object({ claim: z.string().min(1), quote: z.string().min(1) }))
     .max(5),
 });
+
 export const evidenceSchema = z.object({
-  stance: z.enum(["supports", "contradicts", "insufficient"]),
   summary: z.string().min(1),
+  supporting_findings: z.array(z.string().min(1)).max(8),
+  contradicting_findings: z.array(z.string().min(1)).max(8),
 });
+
 export const sourceAssessmentSchema = z.object({
   sufficient_information: z.boolean(),
-  reputation: z.string(),
-  transparency: z.string(),
-  sensationalism: z.string(),
+  reputation: z.enum(["strong", "mixed", "weak", "unknown"]),
+  transparency: z.enum(["high", "mixed", "low", "unknown"]),
+  sensationalism: z.enum(["low", "moderate", "high", "unknown"]),
   summary: z.string(),
 });
+
 export const manipulationSchema = z.object({
   flags: z
     .array(
@@ -33,7 +37,44 @@ export const manipulationSchema = z.object({
     )
     .max(5),
 });
-export const aggregateSchema = z.object({
+
+export const explainabilitySchema = z.object({
+  explanation: z.string().min(1),
+  evidence_for: z.array(z.string()).max(8),
+  evidence_against: z.array(z.string()).max(8),
+  limitations: z.array(z.string()).max(8),
+});
+
+export const sourceSchema = z.object({
+  id: z.string().min(1),
+  url: z.string().url(),
+  title: z.string(),
+  domain: z.string().min(1),
+  independence_key: z.string().min(1),
+});
+
+export const claimResultSchema = z.object({
+  claim: z.string(),
+  stance: z.enum(["supports", "contradicts", "mixed", "insufficient"]),
+  summary: z.string(),
+  supporting_findings: z.array(z.string()),
+  contradicting_findings: z.array(z.string()),
+  sources: z.array(sourceSchema),
+  independent_source_count: z.number().int().nonnegative(),
+});
+
+export const scoringBreakdownSchema = z.object({
+  base: z.literal(50),
+  evidence_adjustment: z.number().int().min(-30).max(30),
+  source_adjustment: z.number().int().min(-15).max(15),
+  manipulation_penalty: z.number().int().min(0).max(25),
+  score: z.number().int().min(0).max(100),
+  decisive_claims: z.number().int().nonnegative(),
+  independent_sources: z.number().int().nonnegative(),
+  weights: z.array(z.object({ factor: z.string(), rule: z.string() })),
+});
+
+export const finalResultSchema = z.object({
   verdict: z.enum([
     "Likely Credible",
     "Mixed",
@@ -43,28 +84,23 @@ export const aggregateSchema = z.object({
   credibility_score: z.number().int().min(0).max(100),
   confidence: z.enum(["low", "medium", "high"]),
   summary: z.string(),
-  limitations: z.array(z.string()),
-});
-
-export const finalResultSchema = aggregateSchema.extend({
-  claims: z.array(
-    z.object({
-      claim: z.string(),
-      stance: evidenceSchema.shape.stance,
-      summary: z.string(),
-      sources: z.array(z.object({ url: z.string().url(), title: z.string() })),
-    }),
-  ),
+  claims: z.array(claimResultSchema),
   source_assessment: sourceAssessmentSchema,
   manipulation_flags: manipulationSchema.shape.flags,
-  sources: z.array(z.object({ url: z.string().url(), title: z.string() })),
+  sources: z.array(sourceSchema),
+  limitations: z.array(z.string()),
+  scoring_breakdown: scoringBreakdownSchema,
+  explainability: explainabilitySchema,
 });
 
 export type Claim = z.infer<typeof claimExtractorSchema>["claims"][number];
-export type Evidence = z.infer<typeof evidenceSchema> & { sources: Source[] };
-export type Source = { url: string; title: string };
+export type Source = z.infer<typeof sourceSchema>;
+export type EvidenceOutput = z.infer<typeof evidenceSchema>;
+export type ClaimResult = z.infer<typeof claimResultSchema>;
 export type SourceAssessment = z.infer<typeof sourceAssessmentSchema>;
 export type ManipulationFlag = z.infer<
   typeof manipulationSchema
 >["flags"][number];
+export type Explainability = z.infer<typeof explainabilitySchema>;
+export type ScoringBreakdown = z.infer<typeof scoringBreakdownSchema>;
 export type AnalysisResult = z.infer<typeof finalResultSchema>;
