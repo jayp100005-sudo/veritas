@@ -1,50 +1,462 @@
-"use client";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpenCheck,
+  Braces,
+  Check,
+  CircleHelp,
+  FileSearch,
+  Fingerprint,
+  Layers3,
+  Link2,
+  MessageSquareQuote,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
-import { useState } from "react";
-import { ArrowUpRight, Check, ChevronDown, CircleHelp, FileText, Globe2, LoaderCircle, LockKeyhole, ScanSearch, ShieldCheck, Sparkles } from "lucide-react";
-import type { AnalysisResult } from "@/lib/ai/analyze";
+const steps = [
+  {
+    number: "01",
+    icon: MessageSquareQuote,
+    title: "Bring the claim",
+    description:
+      "Start with a headline, a quote, or the part of a story that made you pause.",
+  },
+  {
+    number: "02",
+    icon: FileSearch,
+    title: "Look closer",
+    description:
+      "Review the language, evidence, and context around what is being claimed.",
+  },
+  {
+    number: "03",
+    icon: BookOpenCheck,
+    title: "Verify independently",
+    description:
+      "Follow useful questions back to primary sources and independent reporting.",
+  },
+];
 
-const examples = ["A viral post claims a new study proves coffee prevents all forms of cancer.", "A headline says the central bank will ban cash withdrawals next month."];
+const features = [
+  {
+    icon: Layers3,
+    title: "Context that matters",
+    description:
+      "See the claim in its wider frame, with room for nuance and missing details.",
+  },
+  {
+    icon: CircleHelp,
+    title: "Clear questions",
+    description:
+      "Turn uncertainty into specific questions you can investigate for yourself.",
+  },
+  {
+    icon: Fingerprint,
+    title: "Transparent signals",
+    description:
+      "Understand which details informed an assessment and where confidence ends.",
+  },
+  {
+    icon: Link2,
+    title: "Sources first",
+    description:
+      "Keep the focus on original documents, accountable reporting, and corroboration.",
+  },
+];
+
+const sampleResponse = [
+  "{",
+  '  "claim": "A closer look at the story",',
+  '  "signals": ["source context", "supporting evidence"],',
+  '  "questions_to_check": ["Where is the original report?"],',
+  '  "assessment": "AI-assisted"',
+  "}",
+].join("\n");
 
 export default function Home() {
-  const [text, setText] = useState("");
-  const [sourceUrl, setSourceUrl] = useState("");
-  const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  return (
+    <main>
+      <a
+        className="focus:bg-background sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:px-4 focus:py-3"
+        href="#main-content"
+      >
+        Skip to content
+      </a>
+      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
+        <a
+          aria-label="Veritas home"
+          className="flex items-center gap-2.5"
+          href="#top"
+        >
+          <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl">
+            <ShieldCheck aria-hidden="true" size={19} />
+          </span>
+          <span className="text-lg font-semibold tracking-tight">
+            veritas<span className="text-primary">.</span>
+          </span>
+        </a>
+        <nav
+          aria-label="Main navigation"
+          className="text-muted-foreground hidden items-center gap-8 text-sm md:flex"
+        >
+          <a
+            className="hover:text-foreground transition-colors"
+            href="#how-it-works"
+          >
+            How it works
+          </a>
+          <a
+            className="hover:text-foreground transition-colors"
+            href="#features"
+          >
+            Why Veritas
+          </a>
+          <a
+            className="hover:text-foreground transition-colors"
+            href="#developers"
+          >
+            For developers
+          </a>
+        </nav>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <ThemeToggle />
+          <Button asChild className="hidden sm:inline-flex">
+            <a href="#how-it-works">
+              Explore Veritas{" "}
+              <ArrowRight aria-hidden="true" className="ml-2" size={15} />
+            </a>
+          </Button>
+        </div>
+      </header>
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setLoading(true); setError(""); setResult(null);
-    try {
-      const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, sourceUrl }) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error?.message ?? "Could not complete the review.");
-      setResult(payload.data as AnalysisResult);
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Something went wrong."); }
-    finally { setLoading(false); }
-  }
+      <div id="main-content">
+        <section
+          id="top"
+          className="border-border relative isolate overflow-hidden border-b"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+          >
+            <div className="bg-primary/[0.07] absolute -top-40 -right-32 size-[38rem] rounded-full blur-3xl" />
+            <div className="absolute top-72 -left-48 size-[30rem] rounded-full bg-sky-400/[0.055] blur-3xl" />
+            <div className="absolute inset-0 [background-image:radial-gradient(var(--border)_0.7px,transparent_0.7px)] [background-size:18px_18px] opacity-[0.28]" />
+          </div>
+          <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-16 pb-20 sm:px-8 sm:pt-20 sm:pb-24 lg:grid-cols-[1.05fr_.95fr] lg:px-12 lg:pt-24 lg:pb-28">
+            <div>
+              <div className="border-border bg-card/80 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-sm">
+                <Sparkles
+                  aria-hidden="true"
+                  className="text-primary"
+                  size={14}
+                />
+                A more thoughtful way to read the news
+              </div>
+              <h1 className="mt-7 max-w-2xl text-[3.4rem] leading-[1.02] font-semibold tracking-[-0.065em] sm:text-7xl lg:text-[5.25rem]">
+                Verify before
+                <br className="hidden sm:block" /> you{" "}
+                <span className="text-primary">share.</span>
+              </h1>
+              <p className="text-muted-foreground mt-6 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
+                News moves fast. Take a moment to understand what a story says,
+                what supports it, and what deserves a closer look.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button asChild className="h-12 rounded-xl px-6 text-[15px]">
+                  <a href="#how-it-works">
+                    See how it works{" "}
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="ml-2"
+                      size={16}
+                    />
+                  </a>
+                </Button>
+                <a
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium transition-colors"
+                  href="#principles"
+                >
+                  Our principles <ArrowDown aria-hidden="true" size={15} />
+                </a>
+              </div>
+              <div className="border-border text-muted-foreground mt-10 flex items-center gap-3 border-t pt-6 text-sm sm:mt-12">
+                <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-full">
+                  <ShieldCheck aria-hidden="true" size={17} />
+                </span>
+                Designed to support judgment, never replace it.
+              </div>
+            </div>
 
-  return <main className="min-h-screen">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-10">
-      <a href="#top" className="flex items-center gap-2.5 font-semibold tracking-tight"><span className="grid size-9 place-items-center rounded-xl bg-[#176a53] text-white"><ScanSearch size={19} /></span><span className="text-lg">veritas<span className="text-[#176a53]">.</span></span></a>
-      <nav className="hidden items-center gap-8 text-sm text-[#60716a] md:flex"><a href="#how" className="hover:text-[#176a53]">How it works</a><a href="#principles" className="hover:text-[#176a53]">Our approach</a><a href="#analyzer" className="rounded-full border border-[#dce4dd] px-4 py-2 font-medium text-[#24342e] hover:bg-white">Try the analyzer <ArrowUpRight size={14} className="ml-1 inline" /></a></nav>
-      <a href="#analyzer" className="rounded-full border border-[#dce4dd] px-4 py-2 text-sm font-medium md:hidden">Analyze</a>
-    </header>
+            <div
+              aria-label="Illustration of the Veritas approach: a claim, considered signals, and a path to verify"
+              className="relative mx-auto w-full max-w-[540px] lg:ml-auto"
+            >
+              <div
+                aria-hidden="true"
+                className="border-primary/10 bg-primary/[0.025] absolute -inset-5 rounded-[2.3rem] border sm:-inset-7"
+              />
+              <Card className="border-border/90 bg-card/95 relative overflow-hidden rounded-[1.75rem] shadow-[0_28px_90px_-45px_rgba(15,38,62,.28)] backdrop-blur-sm">
+                <div className="border-border flex items-center justify-between border-b px-5 py-4 sm:px-7">
+                  <div className="flex items-center gap-3">
+                    <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-xl">
+                      <FileSearch aria-hidden="true" size={17} />
+                    </span>
+                    <div>
+                      <div className="text-sm font-semibold">A closer look</div>
+                      <div className="text-muted-foreground mt-0.5 text-xs">
+                        A framework for the next question
+                      </div>
+                    </div>
+                  </div>
+                  <span className="border-border text-muted-foreground rounded-full border px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] uppercase">
+                    Illustrative
+                  </span>
+                </div>
+                <CardContent className="space-y-3.5 p-5 sm:p-7">
+                  <div className="border-border bg-background rounded-2xl border p-4 sm:p-5">
+                    <div className="text-muted-foreground flex items-center gap-2 text-[10px] font-semibold tracking-[0.15em] uppercase">
+                      <MessageSquareQuote aria-hidden="true" size={13} />
+                      The claim
+                    </div>
+                    <p className="mt-3 text-[15px] leading-6 font-medium tracking-[-0.015em]">
+                      “A new report changes everything we know about the issue.”
+                    </p>
+                  </div>
+                  <div className="flex justify-center">
+                    <span className="border-border h-5 border-l border-dashed" />
+                  </div>
+                  <div className="border-primary/20 bg-primary/[0.045] rounded-2xl border p-4 sm:p-5">
+                    <div className="text-primary flex items-center gap-2 text-xs font-semibold">
+                      <Sparkles aria-hidden="true" size={14} />
+                      What to examine
+                    </div>
+                    <p className="text-muted-foreground mt-2 text-sm leading-6">
+                      Find the original report. Check who produced it, how the
+                      evidence was gathered, and whether independent sources
+                      confirm its findings.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    {["Evidence", "Context", "Corroboration"].map(
+                      (item, index) => (
+                        <div
+                          className="bg-muted/70 rounded-xl px-2 py-3 text-center"
+                          key={item}
+                        >
+                          <span className="bg-card text-primary mx-auto grid size-5 place-items-center rounded-full text-[10px] font-semibold">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <span className="text-muted-foreground mt-2 block text-[10px] font-medium sm:text-[11px]">
+                            {item}
+                          </span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </section>
 
-    <section id="top" className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-16 pt-12 md:grid-cols-[1fr_.88fr] md:pb-24 md:pt-20 lg:px-10">
-      <div><div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#dce4dd] bg-white/70 px-3.5 py-2 text-xs font-semibold uppercase tracking-[.12em] text-[#28755c]"><Sparkles size={14} /> A clearer read on what you read</div><h1 className="max-w-xl text-5xl font-semibold leading-[1.06] tracking-[-.055em] sm:text-6xl">Pause the scroll.<br /><span className="text-[#26745b]">Check the story.</span></h1><p className="mt-6 max-w-lg text-lg leading-8 text-[#64716b]">Make sense of the claims in your feed with a calm, structured credibility review.</p><div className="mt-8 flex flex-wrap items-center gap-4"><a href="#analyzer" className="rounded-xl bg-[#176a53] px-5 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#105540]">Review a claim <ArrowUpRight size={16} className="ml-2 inline" /></a><span className="text-sm text-[#77837d]">Free to use · No account needed</span></div><div className="mt-12 flex items-center gap-3 border-t border-[#dfe5df] pt-6 text-sm text-[#60716a]"><span className="grid size-9 place-items-center rounded-full bg-[#e4eee8] text-[#176a53]"><ShieldCheck size={18} /></span>Built for thoughtful verification, not hot takes.</div></div>
-      <div className="relative rounded-[28px] border border-[#e0e5df] bg-white p-6 shadow-[0_20px_60px_-40px_rgba(28,57,44,.28)] sm:p-8"><div className="absolute -right-4 -top-4 grid size-12 place-items-center rounded-2xl border border-[#e0e5df] bg-white text-[#176a53] shadow-sm"><Sparkles size={20} /></div><div className="flex items-center justify-between"><div><div className="text-xs font-semibold uppercase tracking-[.14em] text-[#87938c]">A more useful first step</div><div className="mt-1 text-lg font-semibold">From headline to context</div></div><div className="grid size-10 place-items-center rounded-xl bg-[#edf4ef] text-[#176a53]"><FileText size={18} /></div></div><div className="mt-7 space-y-3"><div className="rounded-2xl border border-[#e5e9e4] bg-[#fafbf9] p-4"><div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[#85928a]">The claim</div><p className="text-sm leading-6 text-[#43524a]">“A single new study has completely changed what experts know about nutrition.”</p></div><div className="flex justify-center text-[#a2b1a8]"><ChevronDown size={18} /></div><div className="rounded-2xl border border-[#dce9df] bg-[#f0f6f1] p-4"><div className="flex items-center gap-2 text-xs font-semibold text-[#276e53]"><ShieldCheck size={15} /> A starting point for verification</div><p className="mt-2 text-sm leading-6 text-[#44584d]">Look for the original research, who funded it, and whether independent experts agree.</p></div><div className="grid grid-cols-3 gap-2 pt-2"><div className="rounded-xl bg-[#f6f7f4] p-3"><div className="text-[10px] uppercase tracking-wider text-[#87938c]">Signals</div><div className="mt-1 text-xs font-semibold">What stands out</div></div><div className="rounded-xl bg-[#f6f7f4] p-3"><div className="text-[10px] uppercase tracking-wider text-[#87938c]">Context</div><div className="mt-1 text-xs font-semibold">What’s missing</div></div><div className="rounded-xl bg-[#f6f7f4] p-3"><div className="text-[10px] uppercase tracking-wider text-[#87938c]">Next steps</div><div className="mt-1 text-xs font-semibold">Where to look</div></div></div></div></div>
-    </section>
+        <section
+          aria-labelledby="how-title"
+          className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12"
+          id="how-it-works"
+        >
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">
+              A simple practice
+            </p>
+            <h2
+              className="mt-3 text-3xl font-semibold tracking-[-0.045em] sm:text-4xl"
+              id="how-title"
+            >
+              Make a little space for context.
+            </h2>
+            <p className="text-muted-foreground mx-auto mt-4 max-w-xl text-sm leading-7 sm:text-base">
+              A small pause can turn a compelling headline into a more informed
+              conversation.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
+            {steps.map(({ description, icon: Icon, number, title }) => (
+              <Card
+                className="group hover:border-primary/30 rounded-2xl transition-all hover:-translate-y-0.5 hover:shadow-md"
+                key={number}
+              >
+                <CardContent className="p-6 sm:p-7">
+                  <div className="flex items-start justify-between">
+                    <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-xl">
+                      <Icon aria-hidden="true" size={19} />
+                    </span>
+                    <span className="text-muted-foreground/70 text-xs font-medium tracking-[0.12em]">
+                      {number}
+                    </span>
+                  </div>
+                  <h3 className="mt-7 text-lg font-semibold tracking-tight">
+                    {title}
+                  </h3>
+                  <p className="text-muted-foreground mt-2 text-sm leading-6">
+                    {description}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
 
-    <section id="analyzer" className="border-y border-[#e3e8e2] bg-white"><div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 lg:grid-cols-[.72fr_1fr] lg:px-10 lg:py-20"><div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.14em] text-[#28755c]"><ScanSearch size={15} /> The Veritas review</div><h2 className="mt-4 max-w-md text-3xl font-semibold tracking-[-.04em] sm:text-4xl">Bring a claim.<br />Get a place to start.</h2><p className="mt-4 max-w-sm leading-7 text-[#66736c]">Paste an article excerpt, headline, or social post. We’ll help surface credibility signals and questions worth asking.</p><div className="mt-8 space-y-4 text-sm text-[#58665f]"><div className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#edf4ef] text-[#176a53]"><Check size={14} /></span>Consider the language and evidence in the text</div><div className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#edf4ef] text-[#176a53]"><Check size={14} /></span>Separate stronger signals from open questions</div><div className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#edf4ef] text-[#176a53]"><Check size={14} /></span>Suggest practical ways to verify further</div></div></div>
-      <div className="rounded-3xl border border-[#e2e8e1] bg-[#fafbf9] p-5 sm:p-7"><form onSubmit={submit}><label htmlFor="claim" className="mb-2 block text-sm font-semibold">Claim or article text</label><textarea id="claim" value={text} onChange={(e) => setText(e.target.value)} maxLength={12000} minLength={40} required rows={6} placeholder="Paste the claim, headline, or a short excerpt you want to examine…" className="w-full resize-y rounded-2xl border border-[#dfe5df] bg-white p-4 text-sm leading-6 outline-none placeholder:text-[#a0aaa4] focus:border-[#7aa991] focus:ring-4 focus:ring-[#e4f0e8]" /><div className="mt-2 flex justify-between text-xs text-[#849088]"><span>40 character minimum</span><span>{text.length.toLocaleString()} / 12,000</span></div><label htmlFor="url" className="mb-2 mt-5 block text-sm font-semibold">Source link <span className="font-normal text-[#89948e]">(optional)</span></label><div className="flex items-center gap-2 rounded-xl border border-[#dfe5df] bg-white px-3.5 focus-within:border-[#7aa991] focus-within:ring-4 focus-within:ring-[#e4f0e8]"><Globe2 size={16} className="text-[#819087]" /><input id="url" type="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://example.com/article" className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#a0aaa4]" /></div><button type="submit" disabled={loading} className="mt-5 flex w-full items-center justify-center rounded-xl bg-[#176a53] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#105540] disabled:cursor-not-allowed disabled:opacity-60">{loading ? <><LoaderCircle size={16} className="mr-2 animate-spin" />Reviewing claim…</> : <>Review this claim <ArrowUpRight size={16} className="ml-2" /></>}</button><p className="mt-3 text-center text-xs leading-5 text-[#89948e]"><LockKeyhole size={12} className="mr-1 inline" />Your text is processed for this review and not shown publicly.</p></form>
-        {!text && <div className="mt-5 border-t border-[#e5e9e4] pt-4"><div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#8b968f]">Try an example</div><div className="flex flex-wrap gap-2">{examples.map((example) => <button type="button" key={example} onClick={() => setText(example)} className="rounded-full border border-[#e0e6df] bg-white px-3 py-2 text-left text-xs leading-4 text-[#66736c] hover:border-[#a5c2ae] hover:text-[#176a53]">{example}</button>)}</div></div>}
-        {error && <div role="alert" className="mt-4 rounded-xl border border-[#edc8c2] bg-[#fff4f2] px-4 py-3 text-sm text-[#9a4234]">{error}</div>}
-        {result && <div aria-live="polite" className="mt-6 rounded-2xl border border-[#d9e5db] bg-white p-5"><div className="flex items-start justify-between gap-3"><div><div className="text-xs font-semibold uppercase tracking-wider text-[#28755c]">AI-assisted assessment</div><h3 className="mt-1 text-lg font-semibold">{result.rating}</h3></div><div className="rounded-xl bg-[#edf4ef] px-3 py-2 text-sm font-semibold text-[#176a53]">{result.score}<span className="text-xs font-normal"> / 100</span></div></div><p className="mt-3 text-sm leading-6 text-[#59665f]">{result.summary}</p><div className="mt-4 space-y-2">{result.signals.map((signal, i) => <div key={`${signal.title}-${i}`} className="rounded-xl bg-[#f7f8f5] p-3"><div className="text-sm font-semibold">{signal.title}</div><p className="mt-1 text-xs leading-5 text-[#68756e]">{signal.detail}</p></div>)}</div><h4 className="mt-4 text-sm font-semibold">Ways to check further</h4><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-5 text-[#59665f]">{result.nextSteps.map((step, i) => <li key={i}>{step}</li>)}</ul><p className="mt-4 border-t border-[#e8ece7] pt-3 text-xs leading-5 text-[#7b8780]">This is an AI-assisted assessment, not absolute truth. Verify important claims with independent, primary sources.</p></div>}
-      </div></div></section>
+        <section
+          aria-labelledby="features-title"
+          className="border-border bg-card/55 border-y"
+          id="features"
+        >
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[.8fr_1.2fr] lg:gap-16 lg:px-12">
+            <div>
+              <p className="text-primary text-xs font-semibold tracking-[0.16em] uppercase">
+                Built around better questions
+              </p>
+              <h2
+                className="mt-3 max-w-md text-3xl font-semibold tracking-[-0.045em] sm:text-4xl"
+                id="features-title"
+              >
+                Clarity, without the certainty theater.
+              </h2>
+              <p className="text-muted-foreground mt-5 max-w-md text-sm leading-7 sm:text-base">
+                Veritas is designed for careful reading: a useful structure for
+                looking at claims, while keeping the limits of any assessment in
+                view.
+              </p>
+              <a
+                className="text-primary mt-7 inline-flex items-center gap-2 text-sm font-semibold hover:underline"
+                href="#principles"
+              >
+                Read our principles <ArrowRight aria-hidden="true" size={15} />
+              </a>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+              {features.map(({ description, icon: Icon, title }) => (
+                <article
+                  className="border-border bg-background rounded-2xl border p-5 sm:p-6"
+                  key={title}
+                >
+                  <span className="bg-muted text-primary grid size-10 place-items-center rounded-xl">
+                    <Icon aria-hidden="true" size={18} />
+                  </span>
+                  <h3 className="mt-5 text-base font-semibold">{title}</h3>
+                  <p className="text-muted-foreground mt-2 text-sm leading-6">
+                    {description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-    <section id="how" className="mx-auto max-w-7xl px-6 py-16 lg:px-10 lg:py-20"><div className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><div><div className="text-xs font-semibold uppercase tracking-[.14em] text-[#28755c]">A thoughtful workflow</div><h2 className="mt-3 text-3xl font-semibold tracking-[-.04em]">Make room for a second look.</h2></div><p className="max-w-md text-sm leading-6 text-[#68756e]">Credibility isn’t one magic score. Veritas gives you a structured read of the claim and a practical path to check it yourself.</p></div><div className="mt-10 grid gap-4 md:grid-cols-3"><article className="rounded-2xl border border-[#e0e5df] bg-white p-6"><div className="grid size-10 place-items-center rounded-xl bg-[#edf4ef] text-[#176a53]"><FileText size={19} /></div><div className="mt-7 text-xs font-semibold uppercase tracking-widest text-[#91a097]">01 · Share</div><h3 className="mt-2 text-lg font-semibold">Start with the claim</h3><p className="mt-2 text-sm leading-6 text-[#6a766f]">Paste the text that caught your attention. A link can add context, but it isn’t independently fetched.</p></article><article className="rounded-2xl border border-[#e0e5df] bg-white p-6"><div className="grid size-10 place-items-center rounded-xl bg-[#edf4ef] text-[#176a53]"><CircleHelp size={19} /></div><div className="mt-7 text-xs font-semibold uppercase tracking-widest text-[#91a097]">02 · Examine</div><h3 className="mt-2 text-lg font-semibold">See signals and gaps</h3><p className="mt-2 text-sm leading-6 text-[#6a766f]">Review language, evidence cues, and missing context with an explanation you can interrogate.</p></article><article className="rounded-2xl border border-[#e0e5df] bg-white p-6"><div className="grid size-10 place-items-center rounded-xl bg-[#edf4ef] text-[#176a53]"><Globe2 size={19} /></div><div className="mt-7 text-xs font-semibold uppercase tracking-widest text-[#91a097]">03 · Verify</div><h3 className="mt-2 text-lg font-semibold">Follow the next steps</h3><p className="mt-2 text-sm leading-6 text-[#6a766f]">Use suggested questions to find original reporting, primary documents, and independent corroboration.</p></article></div></section>
-    <section id="principles" className="border-y border-[#e3e8e2] bg-[#eaf1eb]"><div className="mx-auto flex max-w-7xl flex-col gap-7 px-6 py-12 md:flex-row md:items-center md:justify-between lg:px-10"><div className="flex max-w-2xl gap-4"><div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white text-[#176a53]"><ShieldCheck size={21} /></div><div><h2 className="text-xl font-semibold tracking-tight">A useful signal, never the final word.</h2><p className="mt-2 text-sm leading-6 text-[#64736a]">AI can miss context, reflect bias, or sound more certain than evidence allows. Treat every review as a starting point and verify consequential claims independently.</p></div></div><a href="#analyzer" className="shrink-0 rounded-xl border border-[#b9cfbf] bg-white px-4 py-3 text-sm font-semibold text-[#176a53] hover:bg-[#f6faf6]">Check a claim <ArrowUpRight size={15} className="ml-2 inline" /></a></div></section>
-    <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-7 text-xs text-[#87928b] sm:flex-row sm:items-center sm:justify-between lg:px-10"><a href="#top" className="font-semibold tracking-tight text-[#35443c]">veritas<span className="text-[#176a53]">.</span></a><span>AI-assisted assessments, not absolute truth. Verify with primary sources.</span><span>Made for clearer thinking.</span></footer>
-  </main>;
+        <section
+          aria-labelledby="api-title"
+          className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12"
+          id="developers"
+        >
+          <Card className="overflow-hidden rounded-[1.75rem] border-[#24374c] bg-[#101c2b] text-[#edf4fb] shadow-xl dark:border-[#34465b]">
+            <div className="grid lg:grid-cols-[1fr_.8fr]">
+              <div className="p-7 sm:p-10 lg:p-12">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-slate-300">
+                  <Braces aria-hidden="true" size={14} />
+                  For builders
+                </div>
+                <h2
+                  className="mt-5 max-w-lg text-3xl font-semibold tracking-[-0.045em] sm:text-4xl"
+                  id="api-title"
+                >
+                  Thoughtful verification, ready to build on.
+                </h2>
+                <p className="mt-4 max-w-lg text-sm leading-7 text-slate-300 sm:text-base">
+                  We’re shaping a developer-friendly API for bringing structured
+                  credibility context into your own tools and workflows.
+                </p>
+                <span className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#70d8ce]">
+                  API preview <ArrowUpRight aria-hidden="true" size={15} />
+                </span>
+              </div>
+              <div
+                aria-label="Illustrative API response preview"
+                className="border-t border-white/10 bg-[#0c1725]/55 p-5 sm:p-8 lg:border-t-0 lg:border-l lg:p-10"
+              >
+                <div className="mb-4 flex items-center justify-between text-xs text-slate-400">
+                  <span>assessment.preview</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-[#70d8ce]" />
+                    Example
+                  </span>
+                </div>
+                <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-[#09121e] p-5 text-xs leading-6 text-slate-300 sm:text-[13px]">
+                  <code>{sampleResponse}</code>
+                </pre>
+                <p className="mt-3 text-[11px] leading-5 text-slate-400">
+                  Illustrative only · assessments are not facts
+                </p>
+              </div>
+            </div>
+          </Card>
+        </section>
+
+        <section
+          aria-labelledby="principles-title"
+          className="border-primary/15 bg-primary/[0.045] border-y"
+          id="principles"
+        >
+          <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-10 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
+            <div className="flex max-w-3xl items-start gap-4">
+              <span className="bg-primary/10 text-primary mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl">
+                <ShieldCheck aria-hidden="true" size={19} />
+              </span>
+              <div>
+                <h2
+                  className="text-lg font-semibold tracking-tight"
+                  id="principles-title"
+                >
+                  An assessment is a starting point.
+                </h2>
+                <p className="text-muted-foreground mt-1.5 text-sm leading-6">
+                  AI-assisted assessments can be incomplete or mistaken. Veritas
+                  is not absolute truth, professional advice, or a substitute
+                  for checking primary and independent sources.
+                </p>
+              </div>
+            </div>
+            <span
+              aria-hidden="true"
+              className="border-primary/20 text-primary hidden size-10 shrink-0 place-items-center rounded-full border md:grid"
+            >
+              <Check size={17} />
+            </span>
+          </div>
+        </section>
+      </div>
+
+      <footer className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-xs sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
+        <a
+          aria-label="Veritas home"
+          className="text-foreground flex items-center gap-2 font-semibold tracking-tight"
+          href="#top"
+        >
+          <span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-lg">
+            <ShieldCheck aria-hidden="true" size={14} />
+          </span>
+          veritas<span className="text-primary -ml-2">.</span>
+        </a>
+        <p className="max-w-xl leading-5">
+          Veritas provides AI-assisted assessments, not absolute truth. Always
+          verify important claims with reliable, independent sources.
+        </p>
+        <span>© {new Date().getFullYear()} Veritas</span>
+      </footer>
+    </main>
+  );
 }

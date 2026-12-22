@@ -1,7 +1,63 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
-:root { --ink: #182522; --muted: #6d7a74; --paper: #f5f6f2; --line: #e2e7e1; --green: #176a53; }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
-button, textarea, input { font: inherit; }
-::selection { background: #c9e5d8; }
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f7f9fc;
+  --foreground: #142235;
+  --card: #ffffff;
+  --muted: #eef2f7;
+  --muted-foreground: #68778b;
+  --border: #e1e7ef;
+  --primary: #087e82;
+  --primary-foreground: #ffffff;
+  --ring: #087e82;
+  --navy: #142235;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1421;
+  --foreground: #e8eef7;
+  --card: #111d2c;
+  --muted: #19283a;
+  --muted-foreground: #9baabd;
+  --border: #26364a;
+  --primary: #42c2ba;
+  --primary-foreground: #071a20;
+  --ring: #42c2ba;
+  --navy: #e8eef7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+}
+::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+:focus-visible {
+  outline-color: var(--ring);
+}
