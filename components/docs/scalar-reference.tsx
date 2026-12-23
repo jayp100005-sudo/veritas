@@ -12,6 +12,7 @@ type ScalarConfiguration = {
   darkMode: boolean;
   hideTestRequestButton: false;
   hideDarkModeToggle: false;
+  showDeveloperTools: "never";
   metaData: { title: string; description: string };
 };
 
@@ -27,7 +28,7 @@ declare global {
 }
 
 const SCALAR_BUNDLE =
-  "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.69.2";
+  "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0";
 
 export function ScalarReference() {
   const [failed, setFailed] = useState(false);
@@ -47,6 +48,7 @@ export function ScalarReference() {
       darkMode: document.documentElement.classList.contains("dark"),
       hideTestRequestButton: false,
       hideDarkModeToggle: false,
+      showDeveloperTools: "never",
       metaData: {
         title: "Veritas API Reference",
         description: "Interactive reference for the Veritas v1 API.",

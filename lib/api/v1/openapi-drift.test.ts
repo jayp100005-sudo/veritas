@@ -24,7 +24,7 @@ type JsonSchema = {
   properties?: Record<string, JsonSchema>;
   items?: JsonSchema;
   required?: string[];
-  anyOf?: Array<{ required: string[] }>;
+  anyOf?: Array<{ required?: string[]; type?: string; format?: string }>;
   additionalProperties?: boolean;
 };
 type OpenApiDocument = {
@@ -223,6 +223,20 @@ describe("OpenAPI document", () => {
       finalResultSchema.shape.confidence.options,
     );
     expect(analysisResult.properties?.manipulation_flags?.maxItems).toBe(5);
+  });
+
+  it("keeps nullable response fields portable for OpenAPI 3.1 clients", () => {
+    expect(
+      document.components.schemas.AnalysisRecord.properties?.source_url
+        ?.anyOf,
+    ).toEqual([{ type: "string", format: "uri" }, { type: "null" }]);
+    expect(
+      document.components.schemas.ApiKey.properties?.last_used_at?.anyOf,
+    ).toEqual([{ type: "string", format: "date-time" }, { type: "null" }]);
+    expect(
+      document.components.schemas.AnalysesListResponse.properties?.data
+        ?.properties?.nextCursor?.anyOf,
+    ).toEqual([{ type: "string" }, { type: "null" }]);
   });
 
   it("documents UUID route parameters and rate-limit response headers", () => {
