@@ -6,7 +6,7 @@ import {
 } from "@/lib/api/controls";
 import { ApiError } from "@/lib/api/errors";
 import { storeAnalysis } from "@/lib/db/analyses";
-import { analyzeNews } from "@/lib/ai/pipeline";
+import { analyzeNews, type AnalysisProgressEvent } from "@/lib/ai/pipeline";
 import { AiPipelineError } from "@/lib/ai/errors";
 import type { AnalysisResult } from "@/lib/ai/schemas";
 
@@ -18,6 +18,10 @@ export async function runAnalysis(
     inputType: "text" | "url";
     dedupeMaterial?: Buffer;
   },
+  options: {
+    onProgress?: (event: AnalysisProgressEvent) => void;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<{ result: AnalysisResult; analysis_id: string | null }> {
   const text = input.text.normalize("NFKC").trim();
   if (!text)
@@ -36,15 +40,18 @@ export async function runAnalysis(
     `${auth?.userId ?? anonymousIdentity}\n${input.inputType}\n${input.sourceUrl ?? ""}\n${text}\n${input.dedupeMaterial?.toString("hex") ?? ""}`,
   );
   return withDeduplication(key, async () => {
-    enforceRateLimit(request, "analysis", 10, 60_000, auth?.userId);
+    enforceRateLimit(request, "analysis", auth ? 10 : 3, 60_000, auth?.userId);
     const started = Date.now();
     let result: AnalysisResult;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 60_000);
+    const abortFromRequest = () => controller.abort();
+    options.signal?.addEventListener("abort", abortFromRequest, { once: true });
+    if (options.signal?.aborted) controller.abort();
     try {
       result = await analyzeNews(
         { text, sourceUrl: input.sourceUrl },
-        { signal: controller.signal },
+        { signal: controller.signal, onProgress: options.onProgress },
       );
     } catch (error) {
       if (controller.signal.aborted)
@@ -57,6 +64,7 @@ export async function runAnalysis(
       throw error;
     } finally {
       clearTimeout(timer);
+      options.signal?.removeEventListener("abort", abortFromRequest);
     }
     const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
     let analysisId: string | null;

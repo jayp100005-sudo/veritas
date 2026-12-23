@@ -8,11 +8,15 @@ import {
   ChevronUp,
   CircleHelp,
   Download,
+  Copy,
+  Share2,
+  Printer,
   FileImage,
   FileSearch,
   History,
   Link2,
   LoaderCircle,
+  LayoutDashboard,
   Newspaper,
   ShieldCheck,
   Sparkles,
@@ -33,11 +37,190 @@ type HistoryItem = {
   result: AnalysisResult;
 };
 const steps = [
-  "Preparing your material",
-  "Extracting verifiable claims",
-  "Checking grounded evidence",
-  "Building an explanation",
-];
+  { id: "claims", label: "Extracting claims" },
+  { id: "evidence", label: "Gathering evidence" },
+  { id: "source", label: "Checking source" },
+  { id: "manipulation", label: "Detecting manipulation" },
+  { id: "scoring", label: "Scoring" },
+] as const;
+type ProgressStep = (typeof steps)[number]["id"];
+type ProgressStatus = "pending" | "active" | "complete";
+const initialProgress: Record<ProgressStep, ProgressStatus> = {
+  claims: "pending",
+  evidence: "pending",
+  source: "pending",
+  manipulation: "pending",
+  scoring: "pending",
+};
+const progressIndex: Record<ProgressStep, number> = {
+  claims: 0,
+  evidence: 1,
+  source: 2,
+  manipulation: 3,
+  scoring: 4,
+};
+
+function isProgressStep(value: unknown): value is ProgressStep {
+  return typeof value === "string" && value in progressIndex;
+}
+
+async function consumeAnalysisStream(
+  response: Response,
+  onProgress: (step: ProgressStep, status: ProgressStatus) => void,
+  onPreparing: (message: string) => void,
+): Promise<{
+  result: AnalysisResult;
+  analysis_id: string | null;
+  analyzed_text: string;
+}> {
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null);
+    const error =
+      typeof payload === "object" && payload !== null && "error" in payload
+        ? payload.error
+        : null;
+    const message =
+      typeof error === "object" && error !== null && "message" in error
+        ? String(error.message)
+        : "The analysis could not be completed. Please try again.";
+    throw new Error(message);
+  }
+  if (!response.body)
+    throw new Error("The live analysis stream was unavailable.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let completed: {
+    result: AnalysisResult;
+    analysis_id: string | null;
+    analyzed_text: string;
+  } | null = null;
+  const handleRecord = (record: string) => {
+    const event = record.match(/^event:\s*(.+)$/m)?.[1]?.trim();
+    const dataText = record
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trim())
+      .join("\n");
+    if (!event || !dataText) return;
+    let data: unknown;
+    try {
+      data = JSON.parse(dataText) as unknown;
+    } catch {
+      throw new Error("The live analysis stream returned invalid data.");
+    }
+    if (event === "preparing") {
+      if (typeof data === "object" && data !== null && "message" in data)
+        onPreparing(String(data.message));
+    } else if (event === "progress") {
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "step" in data &&
+        isProgressStep(data.step)
+      ) {
+        onProgress(
+          data.step,
+          "status" in data && data.status === "completed"
+            ? "complete"
+            : "active",
+        );
+      }
+    } else if (event === "error") {
+      const error =
+        typeof data === "object" && data !== null && "error" in data
+          ? data.error
+          : null;
+      const message =
+        typeof error === "object" && error !== null && "message" in error
+          ? String(error.message)
+          : "The analysis could not be completed. Please try again.";
+      throw new Error(message);
+    } else if (event === "complete") {
+      if (typeof data !== "object" || data === null || !("data" in data))
+        throw new Error(
+          "The analysis response was incomplete. Please try again.",
+        );
+      const output = data.data;
+      if (
+        typeof output !== "object" ||
+        output === null ||
+        !("result" in output)
+      )
+        throw new Error(
+          "The analysis response was incomplete. Please try again.",
+        );
+      const parsed = finalResultSchema.safeParse(output.result);
+      if (!parsed.success)
+        throw new Error(
+          "The analysis response could not be validated. Please try again.",
+        );
+      completed = {
+        result: parsed.data,
+        analysis_id:
+          "analysis_id" in output && typeof output.analysis_id === "string"
+            ? output.analysis_id
+            : null,
+        analyzed_text:
+          "analyzed_text" in data && typeof data.analyzed_text === "string"
+            ? data.analyzed_text
+            : "",
+      };
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const records = buffer.split(/\r?\n\r?\n/);
+      buffer = records.pop() ?? "";
+      for (const record of records) handleRecord(record);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) handleRecord(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+  if (!completed)
+    throw new Error("The analysis stream ended before a result was ready.");
+  return completed;
+}
+
+function highlightedText(text: string, snippets: string[]) {
+  const matches = snippets
+    .filter((snippet) => snippet.trim().length >= 3)
+    .map((snippet) => snippet.trim())
+    .sort((a, b) => b.length - a.length);
+  const parts: Array<{ value: string; highlighted: boolean }> = [];
+  let cursor = 0;
+  const lowered = text.toLocaleLowerCase();
+  while (cursor < text.length) {
+    let nextIndex = -1;
+    let nextSnippet = "";
+    for (const snippet of matches) {
+      const index = lowered.indexOf(snippet.toLocaleLowerCase(), cursor);
+      if (index >= 0 && (nextIndex < 0 || index < nextIndex)) {
+        nextIndex = index;
+        nextSnippet = snippet;
+      }
+    }
+    if (nextIndex < 0) {
+      parts.push({ value: text.slice(cursor), highlighted: false });
+      break;
+    }
+    if (nextIndex > cursor)
+      parts.push({ value: text.slice(cursor, nextIndex), highlighted: false });
+    parts.push({
+      value: text.slice(nextIndex, nextIndex + nextSnippet.length),
+      highlighted: true,
+    });
+    cursor = nextIndex + nextSnippet.length;
+  }
+  return parts;
+}
 const verdictTone: Record<AnalysisResult["verdict"], string> = {
   "Likely Credible": "text-emerald-700 bg-emerald-500/10 dark:text-emerald-300",
   Mixed: "text-amber-700 bg-amber-500/10 dark:text-amber-300",
@@ -61,7 +244,7 @@ function downloadReport(result: AnalysisResult) {
   anchor.href = url;
   anchor.download = "veritas-analysis-report.json";
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
 function ScoreRing({ score }: { score: number }) {
@@ -91,12 +274,18 @@ export function Workspace() {
   const [sourceUrl, setSourceUrl] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState(0);
+  const [progress, setProgress] = useState(initialProgress);
+  const [preparingMessage, setPreparingMessage] = useState("");
   const [error, setError] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [resultId, setResultId] = useState<string | null>(null);
+  const [analyzedText, setAnalyzedText] = useState("");
+  const [toast, setToast] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const textTabRef = useRef<HTMLButtonElement>(null);
+  const urlTabRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     try {
@@ -117,36 +306,61 @@ export function Workspace() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!busy) return;
-    const timer = window.setInterval(
-      () => setStep((current) => Math.min(current + 1, steps.length - 1)),
-      4_500,
-    );
-    return () => window.clearInterval(timer);
-  }, [busy]);
-
   async function analyze() {
     setError("");
     setResult(null);
     setBusy(true);
-    setStep(0);
+    setProgress(initialProgress);
+    setPreparingMessage("");
+    setResultId(null);
+    setAnalyzedText(text.trim());
     try {
       const form = new FormData();
       if (text.trim()) form.set("text", text.trim());
       if (sourceUrl.trim()) form.set("sourceUrl", sourceUrl.trim());
       if (image) form.set("image", image);
-      const urlOnly = Boolean(sourceUrl.trim() && !text.trim() && !image);
-      const response = urlOnly
-        ? await fetch("/api/verify-url", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ url: sourceUrl.trim() }),
-          })
-        : await fetch("/api/analyze", {
-            method: "POST",
-            body: form,
-          });
+      const activeUrl = mode === "url" ? sourceUrl.trim() : "";
+      if (!image) {
+        const response = await fetch("/api/analyze/stream", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            text: text.trim() || undefined,
+            url: activeUrl || undefined,
+          }),
+        });
+        const output = await consumeAnalysisStream(
+          response,
+          (id, status) =>
+            setProgress((current) => ({ ...current, [id]: status })),
+          setPreparingMessage,
+        );
+        setResult(output.result);
+        setResultId(output.analysis_id);
+        setAnalyzedText(output.analyzed_text || text.trim());
+        const titleSource = text || activeUrl || "News assessment";
+        const item = {
+          id: output.analysis_id ?? crypto.randomUUID(),
+          title: titleSource.trim().slice(0, 90),
+          createdAt: new Date().toISOString(),
+          result: output.result,
+        };
+        setHistory((current) => {
+          const next = [item, ...current].slice(0, 12);
+          try {
+            localStorage.setItem("veritas-history-v1", JSON.stringify(next));
+          } catch {
+            /* Keep the in-session result. */
+          }
+          return next;
+        });
+        return;
+      }
+
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        body: form,
+      });
       const payload: unknown = await response.json();
       if (!response.ok) {
         const message =
@@ -179,6 +393,15 @@ export function Workspace() {
           "The analysis response could not be validated. Please try again.",
         );
       setResult(parsed.data);
+      setAnalyzedText(text.trim());
+      setResultId(
+        typeof data === "object" &&
+          data !== null &&
+          "analysis_id" in data &&
+          typeof data.analysis_id === "string"
+          ? data.analysis_id
+          : null,
+      );
       const item = {
         id: crypto.randomUUID(),
         title: (text || sourceUrl || image?.name || "News assessment")
@@ -209,7 +432,7 @@ export function Workspace() {
 
   return (
     <main className="workspace-shell min-h-screen">
-      <header className="border-border surface-glass sticky top-0 z-30 border-b">
+      <header className="border-border surface-glass sticky top-0 z-30 border-b print:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-7">
           <div className="flex items-center gap-4">
             <Link
@@ -230,6 +453,12 @@ export function Workspace() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href="/dashboard"
+              className="text-muted-foreground hover:text-foreground hidden items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium sm:inline-flex"
+            >
+              <LayoutDashboard size={14} /> Dashboard
+            </Link>
             <Button
               variant="ghost"
               size="sm"
@@ -245,7 +474,7 @@ export function Workspace() {
       </header>
       <div className="mx-auto grid max-w-7xl gap-7 px-4 py-8 sm:px-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-9 lg:py-12">
         <section className="min-w-0">
-          <div className="workspace-enter mb-7">
+          <div className="workspace-enter mb-7 print:hidden">
             <span className="border-primary/15 bg-primary/[.06] text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold tracking-wide">
               <Sparkles size={13} aria-hidden="true" />
               Evidence-led review
@@ -258,34 +487,65 @@ export function Workspace() {
               evidence and explain what remains uncertain.
             </p>
           </div>
-          <Card className="workspace-enter border-border/90 overflow-hidden rounded-[1.4rem] shadow-[0_24px_80px_-48px_rgba(15,38,62,.42)]">
+          <Card className="workspace-enter border-border/90 overflow-hidden rounded-[1.4rem] shadow-[0_24px_80px_-48px_rgba(15,38,62,.42)] print:hidden">
             <div
               className="border-border flex gap-1 border-b p-2"
               role="tablist"
               aria-label="Input type"
             >
               <button
+                ref={textTabRef}
+                id="text-tab"
                 type="button"
                 role="tab"
+                aria-controls="input-panel"
+                tabIndex={mode === "text" ? 0 : -1}
                 aria-selected={mode === "text"}
                 onClick={() => setMode("text")}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                    setMode("url");
+                    event.preventDefault();
+                    window.requestAnimationFrame(() =>
+                      urlTabRef.current?.focus(),
+                    );
+                  }
+                }}
                 className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${mode === "text" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <Newspaper size={15} className="mr-2 inline" />
                 Paste text
               </button>
               <button
+                ref={urlTabRef}
+                id="url-tab"
                 type="button"
                 role="tab"
+                aria-controls="input-panel"
+                tabIndex={mode === "url" ? 0 : -1}
                 aria-selected={mode === "url"}
                 onClick={() => setMode("url")}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                    setMode("text");
+                    event.preventDefault();
+                    window.requestAnimationFrame(() =>
+                      textTabRef.current?.focus(),
+                    );
+                  }
+                }}
                 className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${mode === "url" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <Link2 size={15} className="mr-2 inline" />
                 Article URL
               </button>
             </div>
-            <CardContent className="space-y-5 p-4 sm:p-6 lg:p-7">
+            <CardContent
+              id="input-panel"
+              role="tabpanel"
+              aria-labelledby={mode === "text" ? "text-tab" : "url-tab"}
+              className="space-y-5 p-4 sm:p-6 lg:p-7"
+            >
               {mode === "text" ? (
                 <label className="block">
                   <span className="mb-2 block text-sm font-medium">
@@ -334,10 +594,37 @@ export function Workspace() {
                     value={text}
                     onChange={(event) => setText(event.target.value)}
                     rows={5}
+                    maxLength={1000000}
                     placeholder="Paste the article text for claim-level verification…"
                     className="border-border bg-background focus:border-primary focus:ring-primary/20 w-full rounded-xl border px-4 py-3 text-sm leading-6 outline-none focus:ring-4"
                   />
+                  <span className="text-muted-foreground mt-1 block text-right text-xs">
+                    {text.length.toLocaleString()} characters
+                  </span>
                 </label>
+              )}
+              {mode === "text" && !text && (
+                <div className="-mt-2">
+                  <p className="text-muted-foreground mb-2 text-xs">
+                    Try an example
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      "A new study says drinking coffee every day cuts the risk of heart disease by 40%.",
+                      "The city council voted unanimously to approve the new public transit budget.",
+                    ].map((example, index) => (
+                      <button
+                        type="button"
+                        key={example}
+                        onClick={() => setText(example)}
+                        className="border-border text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:ring-primary rounded-full border px-3 py-1.5 text-left text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                        aria-label={`Use example ${index + 1}`}
+                      >
+                        {index === 0 ? "Health claim" : "Public policy"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
               <div
                 onDragOver={(event) => event.preventDefault()}
@@ -439,11 +726,21 @@ export function Workspace() {
                   )}
                 </Button>
               </div>
+              <p className="text-muted-foreground text-right text-[11px]">
+                Guest access includes up to 3 analyses per minute.{" "}
+                <Link
+                  href="/login"
+                  className="text-primary font-medium hover:underline"
+                >
+                  Sign in for saved history
+                </Link>
+                .
+              </p>
             </CardContent>
           </Card>
 
           {busy && (
-            <Card aria-live="polite" className="mt-5 rounded-2xl">
+            <Card aria-live="polite" className="mt-5 rounded-2xl print:hidden">
               <CardContent className="flex items-start gap-4 p-5">
                 <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-xl">
                   <LoaderCircle className="animate-spin" size={18} />
@@ -451,19 +748,18 @@ export function Workspace() {
                 <div className="flex-1">
                   <p className="font-medium">Reviewing the available signals</p>
                   <p className="text-muted-foreground mt-1 text-sm">
-                    This can take a little while while evidence is checked. The
-                    stage indicator is approximate; no interim findings are
-                    shown.
+                    {preparingMessage ||
+                      "Live updates from the verification pipeline. No interim findings are shown."}
                   </p>
                   <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {steps.map((item, index) => (
+                    {steps.map(({ id, label }) => (
                       <li
-                        key={item}
-                        className={`flex items-center gap-2 text-xs ${index <= step ? "text-foreground" : "text-muted-foreground/60"}`}
+                        key={id}
+                        className={`flex items-center gap-2 text-xs ${progress[id] === "pending" ? "text-muted-foreground/60" : "text-foreground"}`}
                       >
-                        {index < step ? (
+                        {progress[id] === "complete" ? (
                           <Check className="text-primary" size={14} />
-                        ) : index === step ? (
+                        ) : progress[id] === "active" ? (
                           <LoaderCircle
                             className="text-primary animate-spin"
                             size={14}
@@ -471,8 +767,8 @@ export function Workspace() {
                         ) : (
                           <span className="border-border size-3.5 rounded-full border" />
                         )}
-                        {item}
-                        {index === step && (
+                        {label}
+                        {progress[id] === "active" && (
                           <span className="text-muted-foreground">
                             · in progress
                           </span>
@@ -484,9 +780,16 @@ export function Workspace() {
               </CardContent>
             </Card>
           )}
-          {result && <Results result={result} />}
+          {result && (
+            <Results
+              result={result}
+              inputText={analyzedText}
+              analysisId={resultId}
+              onToast={setToast}
+            />
+          )}
         </section>
-        <aside className="space-y-4">
+        <aside className="space-y-4 print:hidden">
           <Card className="surface-glass rounded-2xl">
             <CardContent className="p-5">
               <div className="flex items-center gap-3">
@@ -545,16 +848,81 @@ export function Workspace() {
           </Card>
         </aside>
       </div>
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-border bg-card fixed right-4 bottom-4 z-50 rounded-xl border px-4 py-3 text-sm shadow-xl"
+        >
+          {toast}
+          <button
+            className="text-muted-foreground hover:text-foreground ml-3"
+            onClick={() => setToast("")}
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
     </main>
   );
 }
 
-function Results({ result }: { result: AnalysisResult }) {
+export function Results({
+  result,
+  inputText = "",
+  analysisId = null,
+  onToast,
+}: {
+  result: AnalysisResult;
+  inputText?: string;
+  analysisId?: string | null;
+  onToast?: (message: string) => void;
+}) {
   const [openClaims, setOpenClaims] = useState<number[]>(
     result.claims.map((_, index) => index),
   );
+  const [localToast, setLocalToast] = useState("");
+  function notify(message: string) {
+    if (onToast) onToast(message);
+    else setLocalToast(message);
+  }
+  async function copyLink() {
+    const text = analysisId
+      ? `${window.location.origin}/dashboard/analyses/${analysisId}`
+      : `${result.verdict} · ${result.credibility_score}/100\n${result.summary}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      notify(
+        analysisId ? "Analysis link copied." : "Assessment summary copied.",
+      );
+    } catch {
+      notify("Copy failed. Select and copy the assessment text instead.");
+    }
+  }
+  async function share() {
+    const url = analysisId
+      ? `${window.location.origin}/dashboard/analyses/${analysisId}`
+      : undefined;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Veritas news assessment",
+          text: `${result.verdict} · ${result.credibility_score}/100. ${result.summary}`,
+          ...(url ? { url } : {}),
+        });
+      } catch {
+        /* A cancelled share sheet is not an error. */
+      }
+    } else {
+      await copyLink();
+    }
+  }
   return (
-    <section aria-labelledby="result-title" className="mt-8 space-y-5">
+    <section
+      aria-labelledby="result-title"
+      className="mt-8 space-y-5 print:mt-0 print:space-y-3"
+    >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <p className="text-primary text-xs font-semibold tracking-[.15em] uppercase">
@@ -567,10 +935,28 @@ function Results({ result }: { result: AnalysisResult }) {
             Assessment overview
           </h2>
         </div>
-        <Button variant="outline" onClick={() => downloadReport(result)}>
-          <Download size={15} className="mr-2" />
-          Download report
-        </Button>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Button variant="outline" size="sm" onClick={copyLink}>
+            <Copy size={14} className="mr-2" />
+            {analysisId ? "Copy link" : "Copy summary"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={share}>
+            <Share2 size={14} className="mr-2" />
+            Share
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => downloadReport(result)}
+          >
+            <Download size={14} className="mr-2" />
+            JSON
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer size={14} className="mr-2" />
+            Save PDF
+          </Button>
+        </div>
       </div>
       <Card className="overflow-hidden rounded-2xl">
         <CardContent className="p-5 sm:p-7">
@@ -585,13 +971,18 @@ function Results({ result }: { result: AnalysisResult }) {
               <p className="mt-3 max-w-2xl text-base leading-7">
                 {result.summary}
               </p>
-              <p className="text-muted-foreground mt-2 text-xs">
-                Confidence:{" "}
-                <span className="font-medium capitalize">
-                  {result.confidence}
-                </span>{" "}
-                · AI-assisted assessment, not a statement of absolute truth
-              </p>
+              <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span className="border-border inline-flex items-center gap-1.5 rounded-full border px-2 py-1">
+                  <span
+                    className={`size-1.5 rounded-full ${result.confidence === "high" ? "bg-emerald-500" : result.confidence === "medium" ? "bg-amber-500" : "bg-slate-400"}`}
+                  />
+                  Confidence:{" "}
+                  <span className="text-foreground font-medium capitalize">
+                    {result.confidence}
+                  </span>
+                </span>
+                <span>AI-assisted assessment, not absolute truth</span>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -761,6 +1152,42 @@ function Results({ result }: { result: AnalysisResult }) {
         </CardContent>
       </Card>
       <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="rounded-2xl lg:col-span-2 print:hidden">
+          <CardContent className="p-5">
+            <details>
+              <summary className="focus-visible:ring-primary cursor-pointer text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none">
+                Original text and flagged passages
+                <span className="text-muted-foreground ml-2 text-xs font-normal">
+                  {result.manipulation_flags.length} signal
+                  {result.manipulation_flags.length === 1 ? "" : "s"}
+                </span>
+              </summary>
+              {inputText ? (
+                <p className="bg-muted/40 mt-3 rounded-xl p-4 text-sm leading-7 whitespace-pre-wrap">
+                  {highlightedText(
+                    inputText,
+                    result.manipulation_flags.map((flag) => flag.snippet),
+                  ).map((part, index) =>
+                    part.highlighted ? (
+                      <mark
+                        key={index}
+                        className="text-foreground rounded bg-amber-300/60 px-0.5 dark:bg-amber-400/30"
+                      >
+                        {part.value}
+                      </mark>
+                    ) : (
+                      <span key={index}>{part.value}</span>
+                    ),
+                  )}
+                </p>
+              ) : (
+                <p className="text-muted-foreground mt-3 text-sm">
+                  Original text is unavailable for this assessment.
+                </p>
+              )}
+            </details>
+          </CardContent>
+        </Card>
         <Card className="rounded-2xl">
           <CardContent className="p-5">
             <h3 className="text-sm font-semibold">Manipulation signals</h3>
@@ -866,6 +1293,22 @@ function Results({ result }: { result: AnalysisResult }) {
         Treat this as a starting point for your own review. Evidence coverage
         and source independence may be limited.
       </p>
+      {localToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-border bg-card fixed right-4 bottom-4 z-50 rounded-xl border px-4 py-3 text-sm shadow-xl print:hidden"
+        >
+          {localToast}
+          <button
+            className="text-muted-foreground hover:text-foreground ml-3"
+            onClick={() => setLocalToast("")}
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -76,7 +76,8 @@ export async function createOwnedApiKey(input: {
 }
 
 export async function listOwnedApiKeys(userId: string) {
-  const { data, error } = await createSupabaseServiceClient()
+  const service = createSupabaseServiceClient();
+  const { data, error } = await service
     .from("api_keys")
     .select(
       "id,name,key_prefix,scopes,rate_limit_per_min,last_used_at,revoked_at,created_at",
@@ -89,7 +90,43 @@ export async function listOwnedApiKeys(userId: string) {
       "API keys could not be loaded.",
       503,
     );
-  return data ?? [];
+  const keys = data ?? [];
+  if (keys.length === 0)
+    return keys.map((key) => ({ ...key, usage_sparkline: [] as number[] }));
+
+  const since = new Date();
+  since.setHours(0, 0, 0, 0);
+  since.setDate(since.getDate() - 6);
+  const { data: logs, error: logsError } = await service
+    .from("api_usage_logs")
+    .select("api_key_id,created_at")
+    .in(
+      "api_key_id",
+      keys.map((key) => key.id),
+    )
+    .gte("created_at", since.toISOString());
+  if (logsError)
+    throw new ApiError(
+      "API_KEY_USAGE_FAILED",
+      "API key usage could not be loaded.",
+      503,
+    );
+
+  const usageByKey = new Map<string, number[]>();
+  for (const key of keys) usageByKey.set(key.id, Array(7).fill(0) as number[]);
+  for (const log of logs ?? []) {
+    const values = usageByKey.get(log.api_key_id);
+    if (!values) continue;
+    const day = Math.floor(
+      (new Date(log.created_at).setHours(0, 0, 0, 0) - since.getTime()) /
+        86_400_000,
+    );
+    if (day >= 0 && day < values.length) values[day] += 1;
+  }
+  return keys.map((key) => ({
+    ...key,
+    usage_sparkline: usageByKey.get(key.id) ?? Array(7).fill(0),
+  }));
 }
 
 export async function revokeOwnedApiKey(userId: string, id: string) {

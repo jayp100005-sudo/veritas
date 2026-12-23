@@ -22,7 +22,7 @@ export default async function DashboardPage() {
       count: "exact",
     })
     .order("created_at", { ascending: false })
-    .limit(6);
+    .limit(200);
   return (
     <DashboardShell
       email={email}

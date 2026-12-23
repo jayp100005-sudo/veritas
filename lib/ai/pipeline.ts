@@ -49,9 +49,16 @@ const analysisInputSchema = z
   .strict();
 
 export type AnalyzeNewsInput = z.infer<typeof analysisInputSchema>;
+export type AnalysisProgressStep =
+  "claims" | "evidence" | "source" | "manipulation" | "scoring";
+export type AnalysisProgressEvent = {
+  step: AnalysisProgressStep;
+  status: "started" | "completed";
+};
 export type AnalyzeNewsOptions = AgentCallOptions & {
   provider?: AiProvider;
   client?: GeminiClient;
+  onProgress?: (event: AnalysisProgressEvent) => void;
 };
 
 function sanitizeText(value: string): string {
@@ -98,11 +105,35 @@ export async function analyzeNews(
     options.model ?? process.env.GEMINI_MODEL?.trim() ?? "gemini-2.5-flash";
   const key = getCacheKey(text, sourceUrl, model);
   const cached = analysisCache.get(key);
-  if (cached && cached.expiresAt > Date.now())
+  if (cached && cached.expiresAt > Date.now()) {
+    for (const step of [
+      "claims",
+      "evidence",
+      "source",
+      "manipulation",
+      "scoring",
+    ] as const) {
+      options.onProgress?.({ step, status: "started" });
+      options.onProgress?.({ step, status: "completed" });
+    }
     return structuredClone(cached.value);
+  }
   if (cached) analysisCache.delete(key);
   const inFlight = analysisInFlight.get(key);
-  if (inFlight) return structuredClone(await inFlight);
+  if (inFlight) {
+    const result = structuredClone(await inFlight);
+    for (const step of [
+      "claims",
+      "evidence",
+      "source",
+      "manipulation",
+      "scoring",
+    ] as const) {
+      options.onProgress?.({ step, status: "started" });
+      options.onProgress?.({ step, status: "completed" });
+    }
+    return result;
+  }
 
   const work = runAnalysis(text, sourceUrl, model, key, options);
   analysisInFlight.set(key, work);
@@ -136,15 +167,24 @@ async function runAnalysis(
     retries: options.retries,
     signal: options.signal,
   };
+  options.onProgress?.({ step: "claims", status: "started" });
   const claims = await extractClaims(text, provider, agentOptions);
+  options.onProgress?.({ step: "claims", status: "completed" });
   // Evidence searches fan out per claim and preserve each provider response's own citations.
+  options.onProgress?.({ step: "evidence", status: "started" });
   const evidenceReports = await Promise.all(
     claims.map((claim) => investigateClaim(claim, provider, agentOptions)),
   );
+  options.onProgress?.({ step: "evidence", status: "completed" });
+  options.onProgress?.({ step: "source", status: "started" });
+  options.onProgress?.({ step: "manipulation", status: "started" });
   const [sourceResult, manipulationFlags] = await Promise.all([
     assessSourceCredibility(sourceUrl, text, provider, agentOptions),
     detectManipulation(text, provider, agentOptions),
   ]);
+  options.onProgress?.({ step: "source", status: "completed" });
+  options.onProgress?.({ step: "manipulation", status: "completed" });
+  options.onProgress?.({ step: "scoring", status: "started" });
   const verifiedClaims = evidenceReports.map(verifyEvidence);
   const scoring = scoreCredibility(
     verifiedClaims,
@@ -165,6 +205,7 @@ async function runAnalysis(
     scoring,
     explainability,
   });
+  options.onProgress?.({ step: "scoring", status: "completed" });
 
   analysisCache.set(cacheKey, {
     expiresAt: Date.now() + CACHE_TTL_MS,
