@@ -39,11 +39,10 @@ function requestOnce(
     let settled = false;
     let length = 0;
     const chunks: Buffer[] = [];
-    const timers: { request?: ReturnType<typeof setTimeout> } = {};
     const finish = (callback: () => void) => {
       if (settled) return;
       settled = true;
-      if (timers.request) clearTimeout(timers.request);
+      clearTimeout(timer);
       callback();
     };
     const request: ClientRequest = transport.request(
@@ -154,7 +153,7 @@ function requestOnce(
         response.on("error", (error) => finish(() => reject(error)));
       },
     );
-    timers.request = setTimeout(
+    const timer = setTimeout(
       () =>
         request.destroy(
           new ApiError(
