@@ -106,13 +106,22 @@ export function AuthForm({
     <div>
       <Button
         className="border-border bg-background/80 text-foreground hover:bg-muted h-12 w-full rounded-xl shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
+        aria-busy={busy}
         disabled={busy || !authConfigured}
         onClick={signInWithGoogle}
         type="button"
         variant="outline"
       >
-        <GoogleMark />
-        Continue with Google
+        {busy ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="mr-2 animate-spin"
+            size={16}
+          />
+        ) : (
+          <GoogleMark />
+        )}
+        {busy ? "Connecting to Google…" : "Continue with Google"}
       </Button>
       <div className="text-muted-foreground my-5 flex items-center gap-3 text-[11px] font-medium tracking-[0.12em] uppercase">
         <span className="bg-border h-px flex-1" />
@@ -190,6 +199,7 @@ export function AuthForm({
         )}
         <Button
           className="h-12 w-full rounded-xl shadow-[0_8px_20px_var(--accent-glow)] transition-all hover:-translate-y-px hover:shadow-md"
+          aria-busy={busy}
           disabled={busy || !authConfigured}
           type="submit"
         >
@@ -202,7 +212,13 @@ export function AuthForm({
           ) : (
             <Mail aria-hidden="true" className="mr-2" size={16} />
           )}
-          {isSignup ? "Create account" : "Sign in"}
+          {busy
+            ? isSignup
+              ? "Creating account…"
+              : "Signing in…"
+            : isSignup
+              ? "Create account"
+              : "Sign in"}
           <ArrowRight aria-hidden="true" className="ml-auto" size={16} />
         </Button>
       </form>
