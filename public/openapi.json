@@ -1,0 +1,1848 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Veritas Public API",
+    "version": "1.0.0",
+    "summary": "Evidence-led, AI-assisted news verification.",
+    "description": "Analyze news text or public article URLs, retrieve saved results, and manage API keys. Assessments are AI-assisted and are not absolute truth. Verify important claims against the cited sources.",
+    "contact": {
+      "name": "Veritas API support"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current Veritas deployment"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Analysis",
+      "description": "Submit news for verification."
+    },
+    {
+      "name": "Analyses",
+      "description": "Read saved verification results."
+    },
+    {
+      "name": "API keys",
+      "description": "Manage your account API keys. Requires a signed-in Veritas browser session."
+    },
+    {
+      "name": "Health",
+      "description": "Public service health."
+    }
+  ],
+  "paths": {
+    "/api/v1/analyze": {
+      "post": {
+        "operationId": "createAnalysis",
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Analyze news text or a public URL",
+        "description": "Provide text, a URL, or both. If both are supplied, the provided text is analyzed and the URL is used as source context. The saved result is returned with HTTP 201.",
+        "security": [
+          {
+            "VeritasBearerKey": []
+          },
+          {
+            "VeritasApiKeyHeader": []
+          }
+        ],
+        "x-required-scope": "analyze:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRequest"
+              },
+              "examples": {
+                "text": {
+                  "value": {
+                    "text": "The city council voted unanimously to approve the public transit budget."
+                  }
+                },
+                "url": {
+                  "value": {
+                    "url": "https://news.example.org/local/transit-budget"
+                  }
+                },
+                "textAndUrl": {
+                  "value": {
+                    "text": "The city council voted unanimously to approve the public transit budget.",
+                    "url": "https://news.example.org/local/transit-budget"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Analysis completed and saved.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/Timeout"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsApiV1Analyze",
+        "summary": "CORS preflight",
+        "description": "CORS is allowed only for the configured APP_URL origin. The response is empty with HTTP 204.",
+        "responses": {
+          "204": {
+            "description": "CORS preflight accepted.",
+            "headers": {
+              "Access-Control-Allow-Methods": {
+                "description": "Methods accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "POST, OPTIONS"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Request headers accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "Authorization, Content-Type, X-API-Key, X-Request-Id"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "Preflight cache lifetime in seconds.",
+                "schema": {
+                  "type": "integer",
+                  "example": 600
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses": {
+      "get": {
+        "operationId": "listAnalyses",
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "List saved analyses",
+        "description": "Returns the authenticated API key owner's analyses ordered newest first. Pass the returned nextCursor to get the next page.",
+        "security": [
+          {
+            "VeritasBearerKey": []
+          },
+          {
+            "VeritasApiKeyHeader": []
+          }
+        ],
+        "x-required-scope": "analyses:read",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Number of results per page (default 20).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque nextCursor returned by the previous page.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of saved analyses.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/XRateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/XRateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/XRateLimitReset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysesListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsApiV1AnalysesCollection",
+        "summary": "CORS preflight",
+        "description": "CORS is allowed only for the configured APP_URL origin. The response is empty with HTTP 204.",
+        "responses": {
+          "204": {
+            "description": "CORS preflight accepted.",
+            "headers": {
+              "Access-Control-Allow-Methods": {
+                "description": "Methods accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "GET, OPTIONS"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Request headers accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "Authorization, Content-Type, X-API-Key, X-Request-Id"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "Preflight cache lifetime in seconds.",
+                "schema": {
+                  "type": "integer",
+                  "example": 600
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyses/{id}": {
+      "get": {
+        "operationId": "getAnalysis",
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Get one saved analysis",
+        "description": "Returns a saved analysis owned by the API key's account. Other users' analyses are not disclosed.",
+        "security": [
+          {
+            "VeritasBearerKey": []
+          },
+          {
+            "VeritasApiKeyHeader": []
+          }
+        ],
+        "x-required-scope": "analyses:read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Analysis UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved analysis.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/XRateLimitLimit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/XRateLimitRemaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/XRateLimitReset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsApiV1AnalysisItem",
+        "summary": "CORS preflight",
+        "description": "CORS is allowed only for the configured APP_URL origin. The response is empty with HTTP 204.",
+        "responses": {
+          "204": {
+            "description": "CORS preflight accepted.",
+            "headers": {
+              "Access-Control-Allow-Methods": {
+                "description": "Methods accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "GET, OPTIONS"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Request headers accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "Authorization, Content-Type, X-API-Key, X-Request-Id"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "Preflight cache lifetime in seconds.",
+                "schema": {
+                  "type": "integer",
+                  "example": 600
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Check API availability",
+        "description": "Public health check; no authentication is required.",
+        "responses": {
+          "200": {
+            "description": "API is responding.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsApiV1Health",
+        "summary": "CORS preflight",
+        "description": "CORS is allowed only for the configured APP_URL origin. The response is empty with HTTP 204.",
+        "responses": {
+          "204": {
+            "description": "CORS preflight accepted.",
+            "headers": {
+              "Access-Control-Allow-Methods": {
+                "description": "Methods accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "GET, OPTIONS"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Request headers accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "Authorization, Content-Type, X-API-Key, X-Request-Id"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "Preflight cache lifetime in seconds.",
+                "schema": {
+                  "type": "integer",
+                  "example": 600
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/openapi": {
+      "get": {
+        "operationId": "getOpenApiDocument",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Get the OpenAPI document",
+        "description": "Returns the public OpenAPI 3.1 JSON document for this API.",
+        "responses": {
+          "200": {
+            "description": "OpenAPI document.",
+            "content": {
+              "application/vnd.oai.openapi+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/keys": {
+      "post": {
+        "operationId": "createApiKey",
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Create an API key",
+        "description": "Creates an API key for the signed-in account. The full secret is returned once in this response and is never returned by list operations. Requires the Supabase Auth browser session cookie.",
+        "security": [
+          {
+            "SupabaseSessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApiKeyRequest"
+              },
+              "examples": {
+                "default": {
+                  "value": {
+                    "name": "Newsroom integration",
+                    "scopes": [
+                      "analyze:write",
+                      "analyses:read"
+                    ],
+                    "rate_limit_per_min": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Key created. Copy the returned key now; it cannot be retrieved again.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedApiKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listApiKeys",
+        "tags": [
+          "API keys"
+        ],
+        "summary": "List API keys",
+        "description": "Lists keys belonging to the signed-in account. Key hashes and full secrets are never returned.",
+        "security": [
+          {
+            "SupabaseSessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API keys and seven-day usage counts.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsApiV1KeysCollection",
+        "summary": "CORS preflight",
+        "description": "CORS is allowed only for the configured APP_URL origin. The response is empty with HTTP 204.",
+        "responses": {
+          "204": {
+            "description": "CORS preflight accepted.",
+            "headers": {
+              "Access-Control-Allow-Methods": {
+                "description": "Methods accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "GET, POST, OPTIONS"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Request headers accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "Authorization, Content-Type, X-API-Key, X-Request-Id"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "Preflight cache lifetime in seconds.",
+                "schema": {
+                  "type": "integer",
+                  "example": 600
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/keys/{id}": {
+      "delete": {
+        "operationId": "revokeApiKey",
+        "tags": [
+          "API keys"
+        ],
+        "summary": "Revoke an API key",
+        "description": "Revokes an active key belonging to the signed-in account. Revocation cannot be undone.",
+        "security": [
+          {
+            "SupabaseSessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "API key UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Key revoked.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedApiKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/UnexpectedError"
+          }
+        }
+      },
+      "options": {
+        "operationId": "optionsApiV1KeyItem",
+        "summary": "CORS preflight",
+        "description": "CORS is allowed only for the configured APP_URL origin. The response is empty with HTTP 204.",
+        "responses": {
+          "204": {
+            "description": "CORS preflight accepted.",
+            "headers": {
+              "Access-Control-Allow-Methods": {
+                "description": "Methods accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "DELETE, OPTIONS"
+                }
+              },
+              "Access-Control-Allow-Headers": {
+                "description": "Request headers accepted for this resource.",
+                "schema": {
+                  "type": "string",
+                  "example": "Authorization, Content-Type, X-API-Key, X-Request-Id"
+                }
+              },
+              "Access-Control-Max-Age": {
+                "description": "Preflight cache lifetime in seconds.",
+                "schema": {
+                  "type": "integer",
+                  "example": 600
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "VeritasBearerKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Veritas API key",
+        "description": "Send the full vrt_live_… API key as Authorization: Bearer <key>. API keys are created from the signed-in dashboard."
+      },
+      "VeritasApiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Alternative to the Authorization Bearer header."
+      },
+      "SupabaseSessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sb-project-ref-auth-token",
+        "description": "Signed-in Supabase SSR session cookie. The actual cookie name contains your configured project reference in place of project-ref. These account-management routes are intended for the Veritas web app."
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Request correlation ID. Also included as request_id in JSON responses.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "XRateLimitLimit": {
+        "description": "Maximum requests allowed in the active per-key rate window.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "XRateLimitRemaining": {
+        "description": "Requests remaining in the active window.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "XRateLimitReset": {
+        "description": "Unix timestamp in seconds when the active rate window resets.",
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request was malformed or failed validation.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "An API key or signed-in session is missing, invalid, or revoked.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The API key does not have the required scope.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/XRateLimitLimit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/XRateLimitRemaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/XRateLimitReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The requested resource does not exist or is not accessible to this account.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "The request body exceeds the supported size.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "Use application/json or multipart/form-data as supported by the operation.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "The URL was valid but readable article content could not be extracted.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/XRateLimitLimit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/XRateLimitRemaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/XRateLimitReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "The per-key request limit was exceeded. Wait for Retry-After before retrying.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/XRateLimitLimit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/XRateLimitRemaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/XRateLimitReset"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error. Use request_id when contacting support.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UpstreamError": {
+        "description": "The analysis provider did not return a usable response.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/XRateLimitLimit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/XRateLimitRemaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/XRateLimitReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "A required database, authentication, or provider service is unavailable.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Timeout": {
+        "description": "Analysis did not complete within the request timeout.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "X-RateLimit-Limit": {
+            "$ref": "#/components/headers/XRateLimitLimit"
+          },
+          "X-RateLimit-Remaining": {
+            "$ref": "#/components/headers/XRateLimitRemaining"
+          },
+          "X-RateLimit-Reset": {
+            "$ref": "#/components/headers/XRateLimitReset"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UnexpectedError": {
+        "description": "Unexpected error response.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "AnalyzeRequest": {
+        "type": "object",
+        "description": "At least one of text or url is required. Additional properties are rejected.",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000000,
+            "description": "News text to analyze; normalized by the server."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "Public article URL. Only HTTP and HTTPS public destinations are accepted."
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "text"
+            ]
+          },
+          {
+            "required": [
+              "url"
+            ]
+          }
+        ]
+      },
+      "AnalysisResult": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "credibility_score",
+          "confidence",
+          "summary",
+          "claims",
+          "source_assessment",
+          "manipulation_flags",
+          "sources",
+          "limitations",
+          "scoring_breakdown",
+          "explainability"
+        ],
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Likely Credible",
+              "Mixed",
+              "Likely Misleading",
+              "Unverifiable"
+            ]
+          },
+          "credibility_score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimResult"
+            }
+          },
+          "source_assessment": {
+            "$ref": "#/components/schemas/SourceAssessment"
+          },
+          "manipulation_flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManipulationFlag"
+            },
+            "maxItems": 5
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scoring_breakdown": {
+            "$ref": "#/components/schemas/ScoringBreakdown"
+          },
+          "explainability": {
+            "$ref": "#/components/schemas/Explainability"
+          }
+        }
+      },
+      "ClaimResult": {
+        "type": "object",
+        "required": [
+          "claim",
+          "stance",
+          "summary",
+          "supporting_findings",
+          "contradicting_findings",
+          "sources",
+          "independent_source_count"
+        ],
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "mixed",
+              "insufficient"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "supporting_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contradicting_findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "independent_source_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "title",
+          "domain",
+          "independence_key"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 1
+          },
+          "independence_key": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "SourceAssessment": {
+        "type": "object",
+        "required": [
+          "sufficient_information",
+          "reputation",
+          "transparency",
+          "sensationalism",
+          "summary"
+        ],
+        "properties": {
+          "sufficient_information": {
+            "type": "boolean"
+          },
+          "reputation": {
+            "type": "string",
+            "enum": [
+              "strong",
+              "mixed",
+              "weak",
+              "unknown"
+            ]
+          },
+          "transparency": {
+            "type": "string",
+            "enum": [
+              "high",
+              "mixed",
+              "low",
+              "unknown"
+            ]
+          },
+          "sensationalism": {
+            "type": "string",
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "unknown"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "ManipulationFlag": {
+        "type": "object",
+        "required": [
+          "type",
+          "snippet",
+          "explanation"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "clickbait",
+              "emotional_manipulation",
+              "missing_attribution",
+              "logical_fallacy",
+              "one_sidedness"
+            ]
+          },
+          "snippet": {
+            "type": "string",
+            "minLength": 1
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "ScoringBreakdown": {
+        "type": "object",
+        "required": [
+          "base",
+          "evidence_adjustment",
+          "source_adjustment",
+          "manipulation_penalty",
+          "score",
+          "decisive_claims",
+          "independent_sources",
+          "weights"
+        ],
+        "properties": {
+          "base": {
+            "type": "integer",
+            "const": 50
+          },
+          "evidence_adjustment": {
+            "type": "integer",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "source_adjustment": {
+            "type": "integer",
+            "minimum": -15,
+            "maximum": 15
+          },
+          "manipulation_penalty": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 25
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "decisive_claims": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "independent_sources": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "weights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "factor",
+                "rule"
+              ],
+              "properties": {
+                "factor": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Explainability": {
+        "type": "object",
+        "required": [
+          "explanation",
+          "evidence_for",
+          "evidence_against",
+          "limitations"
+        ],
+        "properties": {
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_for": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8
+          },
+          "evidence_against": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8
+          }
+        }
+      },
+      "AnalysisRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "input_type",
+          "input_text",
+          "source_url",
+          "result",
+          "verdict",
+          "credibility_score",
+          "model",
+          "latency_ms",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "input_type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "url"
+            ]
+          },
+          "input_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "result": {
+            "$ref": "#/components/schemas/AnalysisResult"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "Likely Credible",
+              "Mixed",
+              "Likely Misleading",
+              "Unverifiable"
+            ]
+          },
+          "credibility_score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "model": {
+            "type": "string"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AnalyzeCreatedResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "result",
+              "created_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "result": {
+                "$ref": "#/components/schemas/AnalysisResult"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "AnalysisResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AnalysisRecord"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "AnalysesListResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "items",
+              "nextCursor"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AnalysisRecord"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "status",
+              "version"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "ok"
+              },
+              "version": {
+                "type": "string",
+                "const": "v1"
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateApiKeyRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "scopes"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "enum": [
+                "analyze:write",
+                "analyses:read"
+              ]
+            }
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "rate_limit_per_min",
+          "last_used_at",
+          "revoked_at",
+          "created_at",
+          "usage_sparkline"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "Non-secret display prefix. The full secret is not recoverable."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "analyze:write",
+                "analyses:read"
+              ]
+            }
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "last_used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usage_sparkline": {
+            "type": "array",
+            "description": "Request totals for the last seven calendar days, oldest first.",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 7,
+            "maxItems": 7
+          }
+        }
+      },
+      "CreatedApiKeyResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CreatedApiKey"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiKeyListResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKey"
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "RevokedApiKeyResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "request_id"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "revoked_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revoked_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error",
+          "request_id"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatedApiKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "scopes",
+          "rate_limit_per_min",
+          "created_at",
+          "key"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "key_prefix": {
+            "type": "string",
+            "description": "Non-secret display prefix."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "analyze:write",
+                "analyses:read"
+              ]
+            }
+          },
+          "rate_limit_per_min": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^vrt_live_[A-Z2-7]{52}$",
+            "writeOnly": true,
+            "description": "Full API key secret. Returned only in this creation response."
+          }
+        }
+      }
+    }
+  }
+}

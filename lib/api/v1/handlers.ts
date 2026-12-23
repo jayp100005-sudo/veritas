@@ -10,7 +10,7 @@ import { withCors } from "@/lib/api/v1/cors";
 import { decodeAnalysisCursor, type ApiAnalysisRow } from "@/lib/api/v1/store";
 import type { WithApiKey } from "@/lib/api/v1/with-api-key";
 
-const analyzeBodySchema = z
+export const analyzeBodySchema = z
   .object({
     text: z.string().trim().min(1).max(1_000_000).optional(),
     url: z.string().trim().min(1).max(2_048).url().optional(),
@@ -18,8 +18,8 @@ const analyzeBodySchema = z
   .strict()
   .refine((body) => Boolean(body.text || body.url), "Provide text or a URL.");
 
-const idSchema = z.string().uuid();
-const querySchema = z.object({
+export const analysisIdSchema = z.string().uuid();
+export const analysesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().min(1).max(1_000).optional(),
 });
@@ -134,7 +134,7 @@ export function createAnalysesGet(
         "analyses:read",
         async (principal) => {
           const url = new URL(request.url);
-          const params = parseJson(querySchema, {
+          const params = parseJson(analysesQuerySchema, {
             limit: url.searchParams.get("limit") ?? undefined,
             cursor: url.searchParams.get("cursor") ?? undefined,
           });
@@ -166,7 +166,7 @@ export function createAnalysisByIdGet(
         "/api/v1/analyses/{id}",
         "analyses:read",
         async (principal) => {
-          const parsedId = parseJson(idSchema, id);
+          const parsedId = parseJson(analysisIdSchema, id);
           const analysis = await get(principal.userId, parsedId);
           if (!analysis)
             throw new ApiError("NOT_FOUND", "Analysis not found.", 404);
