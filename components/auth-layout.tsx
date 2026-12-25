@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClerkProvider, SignIn, SignUp } from "@clerk/nextjs";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +12,7 @@ import { AuthForm } from "@/components/auth-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { getSafeRedirectPath } from "@/lib/auth/redirect";
 
 type AuthLayoutProps = {
   mode: "login" | "signup";
@@ -21,10 +23,20 @@ type AuthLayoutProps = {
 
 export function AuthLayout({ mode, nextPath, error, notice }: AuthLayoutProps) {
   const isSignup = mode === "signup";
-  const authConfigured = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  const clerkPublishableKey =
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? "";
+  const clerkConfigured = clerkPublishableKey.startsWith("pk_");
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  const supabaseAnonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+  const supabaseConfigured = Boolean(
+    supabaseUrl &&
+      supabaseAnonKey &&
+      !/your_project_ref|placeholder/i.test(supabaseUrl) &&
+      !/your_anon_key|placeholder/i.test(supabaseAnonKey),
   );
+  const authConfigured = clerkConfigured || supabaseConfigured;
+  const destination = getSafeRedirectPath(nextPath);
   return (
     <main className="auth-shell min-h-screen">
       <header className="site-header mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
@@ -119,7 +131,29 @@ export function AuthLayout({ mode, nextPath, error, notice }: AuthLayoutProps) {
                   Your password has been updated. You can sign in now.
                 </p>
               )}
-              {authConfigured ? (
+              {clerkConfigured ? (
+                <ClerkProvider publishableKey={clerkPublishableKey}>
+                  <div className="clerk-auth w-full">
+                    {isSignup ? (
+                      <SignUp
+                        appearance={clerkAppearance}
+                        forceRedirectUrl={destination}
+                        path="/signup"
+                        routing="path"
+                        signInUrl="/login"
+                      />
+                    ) : (
+                      <SignIn
+                        appearance={clerkAppearance}
+                        forceRedirectUrl={destination}
+                        path="/login"
+                        routing="path"
+                        signUpUrl="/signup"
+                      />
+                    )}
+                  </div>
+                </ClerkProvider>
+              ) : supabaseConfigured ? (
                 <AuthForm
                   authConfigured={authConfigured}
                   initialError={
@@ -144,11 +178,12 @@ export function AuthLayout({ mode, nextPath, error, notice }: AuthLayoutProps) {
                     </span>
                     <div>
                       <h2 className="text-sm font-semibold">
-                        Explore Veritas now
+                        Sign-in setup is in progress
                       </h2>
                       <p className="text-muted-foreground mt-1 text-sm leading-6">
-                        The verification workspace is open while account access
-                        is being prepared.
+                        Connect an authentication provider to enable account
+                        access. You can still explore the verification
+                        workspace.
                       </p>
                     </div>
                   </div>
@@ -179,3 +214,33 @@ export function AuthLayout({ mode, nextPath, error, notice }: AuthLayoutProps) {
     </main>
   );
 }
+
+const clerkAppearance = {
+  variables: {
+    colorPrimary: "var(--primary)",
+    colorText: "var(--foreground)",
+    colorBackground: "var(--card)",
+    colorInputBackground: "var(--background)",
+    colorInputText: "var(--foreground)",
+    borderRadius: "0.75rem",
+  },
+  elements: {
+    rootBox: "w-full",
+    cardBox: "w-full",
+    card: "w-full border-0 bg-transparent p-0 shadow-none",
+    headerTitle: "hidden",
+    headerSubtitle: "hidden",
+    socialButtonsBlockButton:
+      "h-12 rounded-xl border-border bg-background text-foreground shadow-sm hover:bg-muted/70",
+    socialButtonsBlockButtonText: "text-sm font-medium",
+    formFieldLabel: "text-sm font-medium text-foreground",
+    formFieldInput:
+      "h-12 rounded-xl border-border bg-background text-foreground shadow-sm",
+    formButtonPrimary:
+      "h-12 rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+    dividerLine: "bg-border",
+    dividerText: "text-muted-foreground text-xs",
+    footerActionText: "text-muted-foreground",
+    footerActionLink: "text-primary font-semibold hover:underline",
+  },
+};
