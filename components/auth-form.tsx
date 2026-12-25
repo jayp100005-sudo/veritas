@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, LoaderCircle, Mail } from "lucide-react";
+import { ArrowRight, LoaderCircle, LockKeyhole, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createSupabaseBrowserClient } from "@/lib/db/supabase-browser";
 import { getSafeRedirectPath } from "@/lib/auth/redirect";
@@ -29,14 +29,14 @@ export function AuthForm({
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"email" | "google" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(initialError ?? "");
   const destination = getSafeRedirectPath(nextPath);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
+    setBusyAction("email");
     setError("");
     setMessage("");
 
@@ -76,12 +76,12 @@ export function AuthForm({
           : "Authentication failed. Please try again.",
       );
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function signInWithGoogle() {
-    setBusy(true);
+    setBusyAction("google");
     setError("");
     try {
       const supabase = createSupabaseBrowserClient();
@@ -98,21 +98,21 @@ export function AuthForm({
           ? caught.message
           : "Google sign-in is unavailable right now.",
       );
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   return (
-    <div>
+    <div aria-busy={busyAction !== null}>
       <Button
-        className="border-border bg-background/80 text-foreground hover:bg-muted h-12 w-full rounded-xl shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
-        aria-busy={busy}
-        disabled={busy || !authConfigured}
+        className="border-border bg-background text-foreground hover:bg-muted/70 h-12 w-full rounded-xl shadow-sm transition-all hover:-translate-y-px hover:shadow-md"
+        aria-busy={busyAction === "google"}
+        disabled={busyAction !== null || !authConfigured}
         onClick={signInWithGoogle}
         type="button"
         variant="outline"
       >
-        {busy ? (
+        {busyAction === "google" ? (
           <LoaderCircle
             aria-hidden="true"
             className="mr-2 animate-spin"
@@ -121,11 +121,13 @@ export function AuthForm({
         ) : (
           <GoogleMark />
         )}
-        {busy ? "Connecting to Google…" : "Continue with Google"}
+        {busyAction === "google"
+          ? "Connecting to Google…"
+          : "Continue with Google"}
       </Button>
       <div className="text-muted-foreground my-5 flex items-center gap-3 text-[11px] font-medium tracking-[0.12em] uppercase">
         <span className="bg-border h-px flex-1" />
-        or with email
+        or continue with email
         <span className="bg-border h-px flex-1" />
       </div>
       <form className="space-y-4" onSubmit={submit}>
@@ -149,15 +151,22 @@ export function AuthForm({
           <label className="text-sm font-medium" htmlFor="email">
             Email address
           </label>
-          <input
-            autoComplete="email"
-            className={inputClassName}
-            id="email"
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            type="email"
-            value={email}
-          />
+          <div className="relative">
+            <Mail
+              aria-hidden="true"
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+              size={16}
+            />
+            <input
+              autoComplete="email"
+              className={`${inputClassName} pl-10`}
+              id="email"
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              type="email"
+              value={email}
+            />
+          </div>
         </div>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
@@ -166,20 +175,27 @@ export function AuthForm({
             </label>
             {!isSignup && (
               <span className="text-muted-foreground text-xs">
-                At least 8 characters
+                Your account password
               </span>
             )}
           </div>
-          <input
-            autoComplete={isSignup ? "new-password" : "current-password"}
-            className={inputClassName}
-            id="password"
-            minLength={8}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-            type="password"
-            value={password}
-          />
+          <div className="relative">
+            <LockKeyhole
+              aria-hidden="true"
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+              size={16}
+            />
+            <input
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              className={`${inputClassName} pl-10`}
+              id="password"
+              minLength={isSignup ? 8 : undefined}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              type="password"
+              value={password}
+            />
+          </div>
         </div>
         {error && (
           <p
@@ -199,11 +215,11 @@ export function AuthForm({
         )}
         <Button
           className="h-12 w-full rounded-xl shadow-[0_8px_20px_var(--accent-glow)] transition-all hover:-translate-y-px hover:shadow-md"
-          aria-busy={busy}
-          disabled={busy || !authConfigured}
+          aria-busy={busyAction === "email"}
+          disabled={busyAction !== null || !authConfigured}
           type="submit"
         >
-          {busy ? (
+          {busyAction === "email" ? (
             <LoaderCircle
               aria-hidden="true"
               className="mr-2 animate-spin"
@@ -212,7 +228,7 @@ export function AuthForm({
           ) : (
             <Mail aria-hidden="true" className="mr-2" size={16} />
           )}
-          {busy
+          {busyAction === "email"
             ? isSignup
               ? "Creating account…"
               : "Signing in…"
