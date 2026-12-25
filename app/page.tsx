@@ -365,12 +365,16 @@ export default function Home() {
                   Thoughtful verification, ready to build on.
                 </h2>
                 <p className="mt-4 max-w-lg text-sm leading-7 text-slate-300 sm:text-base">
-                  We’re shaping a developer-friendly API for bringing structured
-                  credibility context into your own tools and workflows.
+                  Bring structured credibility context into your own tools and
+                  workflows with the versioned Veritas API.
                 </p>
-                <span className="text-secondary mt-7 inline-flex items-center gap-2 text-sm font-semibold">
-                  API preview <ArrowUpRight aria-hidden="true" size={15} />
-                </span>
+                <Link
+                  className="text-secondary mt-7 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  href="/docs"
+                >
+                  Explore API documentation
+                  <ArrowUpRight aria-hidden="true" size={15} />
+                </Link>
               </div>
               <div
                 aria-label="Illustrative API response preview"
