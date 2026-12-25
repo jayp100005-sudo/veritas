@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "doctor": "node scripts/check-env.mjs",
     "lint": "eslint app components lib next.config.ts vitest.config.ts eslint.config.mjs postcss.config.mjs",
     "format": "prettier --write 'app/**/*.{ts,tsx,css}' 'components/**/*.tsx' 'lib/**/*.{ts,tsx}' '*.{json,mjs,ts}'",
     "format:check": "prettier --check 'app/**/*.{ts,tsx,css}' 'components/**/*.tsx' 'lib/**/*.{ts,tsx}' '*.{json,mjs,ts}'",
