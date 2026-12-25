@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Copy, KeyRound, Plus, ShieldOff, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -55,6 +56,7 @@ export function ApiKeysShell({
   initialKeys: ApiKeyItem[];
   loadError?: string;
 }) {
+  const reduceMotion = useReducedMotion();
   const [keys, setKeys] = useState(initialKeys);
   const [name, setName] = useState("");
   const [scopes, setScopes] = useState<string[]>([
@@ -454,21 +456,26 @@ export function ApiKeysShell({
           )}
         </section>
       </div>
-      {createdKey && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeSecret();
-          }}
-        >
-          <section
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="secret-title"
-            aria-describedby="secret-description"
-            className="border-border bg-card w-full max-w-lg rounded-2xl border p-5 shadow-2xl sm:p-6"
+      <AnimatePresence>
+        {createdKey && (
+          <motion.div
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4"
+            exit={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            key="api-key-dialog"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeSecret();
+            }}
           >
+            <section
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="secret-title"
+              aria-describedby="secret-description"
+              className="modal-panel border-border bg-card w-full max-w-lg rounded-2xl border p-5 shadow-2xl sm:p-6"
+            >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-primary text-[10px] font-semibold tracking-[.15em] uppercase">
@@ -525,14 +532,15 @@ export function ApiKeysShell({
                 {copied ? "Copied" : "Copy key"}
               </Button>
             </div>
-          </section>
-        </div>
-      )}
+            </section>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="border-border bg-card fixed right-4 bottom-4 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm shadow-xl"
+          className="toast-enter border-border bg-card fixed right-4 bottom-4 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm shadow-xl"
         >
           {toast}
           <button

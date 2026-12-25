@@ -1,9 +1,9 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   ArrowLeft,
-  Check,
   ChevronDown,
   ChevronUp,
   CircleHelp,
@@ -24,7 +24,9 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { AnimatedNumber } from "@/components/motion/animated-number";
+import { AgentPipeline } from "@/components/workspace/agent-pipeline";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,15 +38,8 @@ type HistoryItem = {
   createdAt: string;
   result: AnalysisResult;
 };
-const steps = [
-  { id: "claims", label: "Extracting claims" },
-  { id: "evidence", label: "Gathering evidence" },
-  { id: "source", label: "Checking source" },
-  { id: "manipulation", label: "Detecting manipulation" },
-  { id: "scoring", label: "Scoring" },
-] as const;
-type ProgressStep = (typeof steps)[number]["id"];
-type ProgressStatus = "pending" | "active" | "complete";
+type ProgressStep = "claims" | "evidence" | "source" | "manipulation" | "scoring";
+type ProgressStatus = "pending" | "active" | "complete" | "failed";
 const initialProgress: Record<ProgressStep, ProgressStatus> = {
   claims: "pending",
   evidence: "pending",
@@ -248,17 +243,19 @@ function downloadReport(result: AnalysisResult) {
 }
 
 function ScoreRing({ score }: { score: number }) {
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => setRevealed(true), []);
   return (
     <div
       aria-label={`Credibility score ${score} out of 100`}
-      className="relative grid size-28 shrink-0 place-items-center rounded-full"
-      style={{
-        background: `conic-gradient(var(--primary) ${score}%, var(--muted) 0)`,
-      }}
+      className="score-ring relative grid size-28 shrink-0 place-items-center rounded-full"
+      style={{ "--score-progress": `${revealed ? score : 0}%` } as CSSProperties}
     >
       <div className="bg-card grid size-[5.4rem] place-items-center rounded-full">
         <div className="text-center">
-          <span className="text-3xl font-semibold tracking-tight">{score}</span>
+          <span className="text-3xl font-semibold tracking-tight">
+            <AnimatedNumber value={score} />
+          </span>
           <span className="text-muted-foreground block text-[10px]">
             of 100
           </span>
@@ -269,10 +266,12 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 export function Workspace() {
+  const reduceMotion = useReducedMotion();
   const [mode, setMode] = useState<"text" | "url">("text");
   const [text, setText] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [image, setImage] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(initialProgress);
   const [preparingMessage, setPreparingMessage] = useState("");
@@ -283,6 +282,7 @@ export function Workspace() {
   const [resultId, setResultId] = useState<string | null>(null);
   const [analyzedText, setAnalyzedText] = useState("");
   const [toast, setToast] = useState("");
+  const hasFailedProgress = Object.values(progress).includes("failed");
   const fileRef = useRef<HTMLInputElement>(null);
   const textTabRef = useRef<HTMLButtonElement>(null);
   const urlTabRef = useRef<HTMLButtonElement>(null);
@@ -420,6 +420,14 @@ export function Workspace() {
         return next;
       });
     } catch (cause) {
+      setProgress((current) =>
+        Object.fromEntries(
+          Object.entries(current).map(([step, status]) => [
+            step,
+            status === "active" ? "failed" : status,
+          ]),
+        ) as Record<ProgressStep, ProgressStatus>,
+      );
       setError(
         cause instanceof Error
           ? cause.message
@@ -627,13 +635,19 @@ export function Workspace() {
                 </div>
               )}
               <div
+                onDragEnter={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
                 onDragOver={(event) => event.preventDefault()}
+                onDragLeave={() => setIsDragging(false)}
                 onDrop={(event) => {
                   event.preventDefault();
+                  setIsDragging(false);
                   const file = event.dataTransfer.files[0];
                   if (file?.type.startsWith("image/")) setImage(file);
                 }}
-                className="border-border bg-muted/20 hover:border-primary/50 rounded-2xl border border-dashed p-4 transition-colors sm:p-5"
+                className={`file-drop-zone border-border bg-muted/20 hover:border-primary/50 rounded-2xl border border-dashed p-4 sm:p-5 ${isDragging ? "is-dragging" : ""}`}
               >
                 <input
                   ref={fileRef}
@@ -739,55 +753,53 @@ export function Workspace() {
             </CardContent>
           </Card>
 
-          {busy && (
+          {(busy || hasFailedProgress) && (
             <Card aria-live="polite" className="mt-5 rounded-2xl print:hidden">
               <CardContent className="flex items-start gap-4 p-5">
-                <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-xl">
-                  <LoaderCircle className="animate-spin" size={18} />
+                <span
+                  className={`${hasFailedProgress ? "bg-rose-500/10 text-rose-600" : "bg-primary/10 text-primary"} grid size-10 shrink-0 place-items-center rounded-xl`}
+                >
+                  {hasFailedProgress ? (
+                    <AlertTriangle aria-hidden="true" size={18} />
+                  ) : (
+                    <LoaderCircle aria-hidden="true" className="animate-spin" size={18} />
+                  )}
                 </span>
                 <div className="flex-1">
-                  <p className="font-medium">Reviewing the available signals</p>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    {preparingMessage ||
-                      "Live updates from the verification pipeline. No interim findings are shown."}
+                  <p className="font-medium">
+                    {hasFailedProgress
+                      ? "The verification pipeline stopped"
+                      : "Reviewing the available signals"}
                   </p>
-                  <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {steps.map(({ id, label }) => (
-                      <li
-                        key={id}
-                        className={`flex items-center gap-2 text-xs ${progress[id] === "pending" ? "text-muted-foreground/60" : "text-foreground"}`}
-                      >
-                        {progress[id] === "complete" ? (
-                          <Check className="text-primary" size={14} />
-                        ) : progress[id] === "active" ? (
-                          <LoaderCircle
-                            className="text-primary animate-spin"
-                            size={14}
-                          />
-                        ) : (
-                          <span className="border-border size-3.5 rounded-full border" />
-                        )}
-                        {label}
-                        {progress[id] === "active" && (
-                          <span className="text-muted-foreground">
-                            · in progress
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    {hasFailedProgress
+                      ? "Completed stages are preserved; active stages are marked failed."
+                      : preparingMessage ||
+                        "Live updates from the verification pipeline. No interim findings are shown."}
+                  </p>
+                  <AgentPipeline progress={progress} />
                 </div>
               </CardContent>
             </Card>
           )}
-          {result && (
-            <Results
-              result={result}
-              inputText={analyzedText}
-              analysisId={resultId}
-              onToast={setToast}
-            />
-          )}
+          <AnimatePresence initial={false} mode="wait">
+            {result && (
+              <motion.div
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                key={resultId ?? "current-assessment"}
+                transition={{ duration: reduceMotion ? 0 : 0.28 }}
+              >
+                <Results
+                  result={result}
+                  inputText={analyzedText}
+                  analysisId={resultId}
+                  onToast={setToast}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </section>
         <aside className="space-y-4 print:hidden">
           <Card className="surface-glass rounded-2xl">
@@ -958,7 +970,7 @@ export function Results({
           </Button>
         </div>
       </div>
-      <Card className="overflow-hidden rounded-2xl">
+      <Card className="result-card overflow-hidden rounded-2xl">
         <CardContent className="p-5 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <ScoreRing score={result.credibility_score} />
@@ -988,7 +1000,7 @@ export function Results({
         </CardContent>
       </Card>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="rounded-2xl">
+        <Card className="result-card rounded-2xl">
           <CardContent className="p-5">
             <h3 className="text-sm font-semibold">Source credibility</h3>
             <div className="mt-4 grid grid-cols-3 gap-2">
@@ -1010,7 +1022,7 @@ export function Results({
             </p>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl">
+        <Card className="result-card rounded-2xl">
           <CardContent className="p-5">
             <h3 className="text-sm font-semibold">Evidence balance</h3>
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -1044,7 +1056,7 @@ export function Results({
           </CardContent>
         </Card>
       </div>
-      <Card className="rounded-2xl">
+      <Card className="result-card rounded-2xl">
         <CardContent className="p-5 sm:p-6">
           <h3 className="text-base font-semibold">Claim verification</h3>
           {result.claims.length ? (
@@ -1052,7 +1064,11 @@ export function Results({
               {result.claims.map((claim, index) => {
                 const open = openClaims.includes(index);
                 return (
-                  <article key={`${claim.claim}-${index}`} className="py-4">
+                  <article
+                    key={`${claim.claim}-${index}`}
+                    className="claim-row py-4"
+                    style={{ animationDelay: `${index * 55}ms` }}
+                  >
                     <button
                       className="flex w-full items-start justify-between gap-3 text-left"
                       aria-expanded={open}
@@ -1079,7 +1095,7 @@ export function Results({
                       )}
                     </button>
                     {open && (
-                      <div className="mt-3">
+                      <div className="claim-detail mt-3">
                         <p className="text-muted-foreground text-sm leading-6">
                           {claim.summary}
                         </p>

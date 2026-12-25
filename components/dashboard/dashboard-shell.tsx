@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SignOutButton } from "@/components/sign-out-button";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 type RecentAnalysis = {
@@ -285,7 +286,7 @@ export function DashboardShell({
                 </span>
               </div>
               <p className="mt-5 text-3xl font-semibold tracking-tight">
-                {loadFailed ? "—" : total}
+                {loadFailed ? "—" : <AnimatedNumber value={total} />}
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
                 {loadFailed
@@ -303,7 +304,13 @@ export function DashboardShell({
                 </span>
               </div>
               <p className="mt-5 text-3xl font-semibold tracking-tight">
-                {average === null ? "—" : `${average}/100`}
+                {average === null ? (
+                  "—"
+                ) : (
+                  <>
+                    <AnimatedNumber value={average} />/100
+                  </>
+                )}
               </p>
               <p className="text-muted-foreground mt-1 text-xs">
                 {average === null
@@ -329,7 +336,7 @@ export function DashboardShell({
                   item.count > 0 ? (
                     <span
                       key={item.name}
-                      className={item.color}
+                      className={`${item.color} distribution-bar`}
                       style={{
                         width: `${(item.count / Math.max(rows.length, 1)) * 100}%`,
                       }}
@@ -432,8 +439,12 @@ export function DashboardShell({
                       </tr>
                     </thead>
                     <tbody className="divide-border divide-y">
-                      {visibleRows.map((item) => (
-                        <tr key={item.id} className="hover:bg-muted/25">
+                      {visibleRows.map((item, index) => (
+                        <tr
+                          key={item.id}
+                          className="activity-row hover:bg-muted/25"
+                          style={{ animationDelay: `${index * 45}ms` }}
+                        >
                           <td className="max-w-[360px] px-6 py-4">
                             <p className="truncate font-medium">
                               {item.input_text ||
@@ -486,8 +497,12 @@ export function DashboardShell({
                   </table>
                 </div>
                 <div className="divide-border divide-y md:hidden">
-                  {visibleRows.map((item) => (
-                    <article key={item.id} className="p-4">
+                  {visibleRows.map((item, index) => (
+                    <article
+                      key={item.id}
+                      className="activity-row p-4"
+                      style={{ animationDelay: `${index * 45}ms` }}
+                    >
                       <h3 className="line-clamp-2 text-sm font-medium">
                         {item.input_text ||
                           item.source_url ||
@@ -588,7 +603,7 @@ export function DashboardShell({
             <div
               role="status"
               aria-live="polite"
-              className="border-border bg-card fixed right-4 bottom-4 z-50 rounded-xl border px-4 py-3 text-sm shadow-xl"
+              className="toast-enter border-border bg-card fixed right-4 bottom-4 z-50 rounded-xl border px-4 py-3 text-sm shadow-xl"
             >
               {toast}
               <button

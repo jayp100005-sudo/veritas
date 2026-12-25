@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { AnalysisPreview } from "@/components/landing/analysis-preview";
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -151,13 +152,13 @@ export default function Home() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
           >
-            <div className="bg-primary/[0.07] absolute -top-40 -right-32 size-[38rem] rounded-full blur-3xl" />
-            <div className="absolute top-72 -left-48 size-[30rem] rounded-full bg-sky-400/[0.055] blur-3xl" />
+            <div className="landing-orb bg-primary/[0.07] absolute -top-40 -right-32 size-[38rem] rounded-full blur-3xl" />
+            <div className="landing-orb landing-orb-slow absolute top-72 -left-48 size-[30rem] rounded-full bg-sky-400/[0.055] blur-3xl" />
             <div className="absolute inset-0 [background-image:radial-gradient(var(--border)_0.7px,transparent_0.7px)] [background-size:18px_18px] opacity-[0.28]" />
           </div>
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-16 pb-20 sm:px-8 sm:pt-20 sm:pb-24 lg:grid-cols-[1.05fr_.95fr] lg:px-12 lg:pt-24 lg:pb-28">
             <div>
-              <div className="border-border bg-card/80 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-sm">
+              <div className="hero-kicker border-border bg-card/80 text-muted-foreground inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium shadow-sm">
                 <Sparkles
                   aria-hidden="true"
                   className="text-primary"
@@ -165,16 +166,16 @@ export default function Home() {
                 />
                 A more thoughtful way to read the news
               </div>
-              <h1 className="mt-7 max-w-2xl text-[3.4rem] leading-[1.02] font-semibold tracking-[-0.065em] sm:text-7xl lg:text-[5.25rem]">
+              <h1 className="hero-title mt-7 max-w-2xl text-[3.4rem] leading-[1.02] font-semibold tracking-[-0.065em] sm:text-7xl lg:text-[5.25rem]">
                 Verify before
                 <br className="hidden sm:block" /> you{" "}
                 <span className="hero-title-accent">share.</span>
               </h1>
-              <p className="text-muted-foreground mt-6 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
+              <p className="hero-copy text-muted-foreground mt-6 max-w-xl text-base leading-7 sm:text-lg sm:leading-8">
                 News moves fast. Take a moment to understand what a story says,
                 what supports it, and what deserves a closer look.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="hero-actions mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button asChild className="h-12 rounded-xl px-6 text-[15px]">
                   <Link href="/workspace">
                     Start a verification{" "}
@@ -192,7 +193,7 @@ export default function Home() {
                   Our principles <ArrowDown aria-hidden="true" size={15} />
                 </a>
               </div>
-              <div className="border-border text-muted-foreground mt-10 flex items-center gap-3 border-t pt-6 text-sm sm:mt-12">
+              <div className="hero-trust border-border text-muted-foreground mt-10 flex items-center gap-3 border-t pt-6 text-sm sm:mt-12">
                 <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-full">
                   <ShieldCheck aria-hidden="true" size={17} />
                 </span>
@@ -200,7 +201,9 @@ export default function Home() {
               </div>
             </div>
 
-            <AnalysisPreview />
+            <div className="hero-preview">
+              <AnalysisPreview />
+            </div>
           </div>
         </section>
 
@@ -225,28 +228,27 @@ export default function Home() {
             </p>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-3 md:gap-5">
-            {steps.map(({ description, icon: Icon, number, title }) => (
-              <Card
-                className="step-card group hover:border-primary/30 rounded-2xl"
-                key={number}
-              >
-                <CardContent className="p-6 sm:p-7">
-                  <div className="flex items-start justify-between">
-                    <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-xl">
-                      <Icon aria-hidden="true" size={19} />
-                    </span>
-                    <span className="text-muted-foreground/70 text-xs font-medium tracking-[0.12em]">
-                      {number}
-                    </span>
-                  </div>
-                  <h3 className="mt-7 text-lg font-semibold tracking-tight">
-                    {title}
-                  </h3>
-                  <p className="text-muted-foreground mt-2 text-sm leading-6">
-                    {description}
-                  </p>
-                </CardContent>
-              </Card>
+            {steps.map(({ description, icon: Icon, number, title }, index) => (
+              <ScrollReveal delay={index * 90} key={number}>
+                <Card className="step-card group hover:border-primary/30 h-full rounded-2xl">
+                  <CardContent className="p-6 sm:p-7">
+                    <div className="flex items-start justify-between">
+                      <span className="bg-primary/10 text-primary grid size-11 place-items-center rounded-xl">
+                        <Icon aria-hidden="true" size={19} />
+                      </span>
+                      <span className="text-muted-foreground/70 text-xs font-medium tracking-[0.12em]">
+                        {number}
+                      </span>
+                    </div>
+                    <h3 className="mt-7 text-lg font-semibold tracking-tight">
+                      {title}
+                    </h3>
+                    <p className="text-muted-foreground mt-2 text-sm leading-6">
+                      {description}
+                    </p>
+                  </CardContent>
+                </Card>
+              </ScrollReveal>
             ))}
           </div>
         </section>
@@ -280,19 +282,18 @@ export default function Home() {
               </a>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-              {features.map(({ description, icon: Icon, title }) => (
-                <article
-                  className="feature-card border-border bg-background rounded-2xl border p-5 sm:p-6"
-                  key={title}
-                >
-                  <span className="bg-muted text-primary grid size-10 place-items-center rounded-xl">
-                    <Icon aria-hidden="true" size={18} />
-                  </span>
-                  <h3 className="mt-5 text-base font-semibold">{title}</h3>
-                  <p className="text-muted-foreground mt-2 text-sm leading-6">
-                    {description}
-                  </p>
-                </article>
+              {features.map(({ description, icon: Icon, title }, index) => (
+                <ScrollReveal delay={index * 70} key={title}>
+                  <article className="feature-card border-border bg-background h-full rounded-2xl border p-5 sm:p-6">
+                    <span className="bg-muted text-primary grid size-10 place-items-center rounded-xl">
+                      <Icon aria-hidden="true" size={18} />
+                    </span>
+                    <h3 className="mt-5 text-base font-semibold">{title}</h3>
+                    <p className="text-muted-foreground mt-2 text-sm leading-6">
+                      {description}
+                    </p>
+                  </article>
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -512,23 +513,25 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-xs sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
-        <a
-          aria-label="Veritas home"
-          className="text-foreground flex items-center gap-2 font-semibold tracking-tight"
-          href="#top"
-        >
-          <span className="brand-mark text-primary-foreground grid size-7 place-items-center rounded-lg">
-            <ShieldCheck aria-hidden="true" size={14} />
-          </span>
-          veritas<span className="text-primary -ml-2">.</span>
-        </a>
-        <p className="max-w-xl leading-5">
-          Veritas provides AI-assisted assessments, not absolute truth. Always
-          verify important claims with reliable, independent sources.
-        </p>
-        <span>© {new Date().getFullYear()} Veritas</span>
-      </footer>
+      <ScrollReveal>
+        <footer className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-xs sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
+          <a
+            aria-label="Veritas home"
+            className="text-foreground flex items-center gap-2 font-semibold tracking-tight"
+            href="#top"
+          >
+            <span className="brand-mark text-primary-foreground grid size-7 place-items-center rounded-lg">
+              <ShieldCheck aria-hidden="true" size={14} />
+            </span>
+            veritas<span className="text-primary -ml-2">.</span>
+          </a>
+          <p className="max-w-xl leading-5">
+            Veritas provides AI-assisted assessments, not absolute truth. Always
+            verify important claims with reliable, independent sources.
+          </p>
+          <span>© {new Date().getFullYear()} Veritas</span>
+        </footer>
+      </ScrollReveal>
     </main>
   );
 }

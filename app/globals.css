@@ -3,6 +3,12 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@property --score-progress {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
 :root {
   color-scheme: light;
   --background: #f8fafc;
@@ -85,8 +91,42 @@ body {
 }
 .hero-title-accent {
   background: linear-gradient(110deg, var(--primary), #3b82f6 74%, #93c5fd);
+  background-size: 180% 100%;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+.hero-preview {
+  animation: preview-rise 720ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-kicker,
+.hero-title,
+.hero-copy,
+.hero-actions,
+.hero-trust {
+  animation: hero-rise 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-title {
+  animation-delay: 80ms;
+}
+.hero-copy {
+  animation-delay: 150ms;
+}
+.hero-actions {
+  animation-delay: 220ms;
+}
+.hero-trust {
+  animation-delay: 290ms;
+}
+.hero-title-accent {
+  animation: gradient-drift 8s ease-in-out infinite alternate;
+}
+.landing-orb {
+  animation: orb-drift 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.landing-orb-slow {
+  animation-duration: 22s;
+  animation-delay: -8s;
 }
 .step-card,
 .feature-card {
@@ -137,12 +177,31 @@ body {
 .dashboard-sidebar {
   transition: width 200ms ease;
 }
+.dashboard-shell .dashboard-sidebar {
+  animation: sidebar-arrive 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.dashboard-shell .dashboard-main {
+  animation: page-arrive 420ms ease-out both;
+}
 .dashboard-metric {
   box-shadow: 0 10px 32px -30px rgb(15 38 62 / 25%);
   transition:
     transform 180ms ease,
     border-color 180ms ease,
     box-shadow 180ms ease;
+}
+.dashboard-shell [aria-label="Analysis overview"] > .dashboard-metric {
+  animation: activity-arrive 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.dashboard-shell
+  [aria-label="Analysis overview"]
+  > .dashboard-metric:nth-child(2) {
+  animation-delay: 70ms;
+}
+.dashboard-shell
+  [aria-label="Analysis overview"]
+  > .dashboard-metric:nth-child(3) {
+  animation-delay: 140ms;
 }
 .dashboard-metric:hover {
   transform: translateY(-2px);
@@ -193,9 +252,263 @@ body {
   background: color-mix(in srgb, var(--card) 88%, transparent);
   backdrop-filter: blur(16px);
 }
+.agent-flow {
+  position: relative;
+}
+.agent-step {
+  z-index: 1;
+  background: var(--card);
+}
+.agent-step-pending {
+  border-color: var(--border);
+}
+.agent-step-active {
+  border-color: color-mix(in srgb, var(--primary) 52%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  box-shadow: 0 8px 26px -20px var(--primary);
+}
+.agent-step-complete {
+  border-color: color-mix(in srgb, var(--secondary) 35%, var(--border));
+}
+.agent-step-failed {
+  border-color: color-mix(in srgb, #e11d48 40%, var(--border));
+  background: color-mix(in srgb, #e11d48 5%, var(--card));
+}
+.agent-icon {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+.agent-step-active .agent-icon {
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  color: var(--primary);
+}
+.agent-step-complete .agent-icon {
+  background: color-mix(in srgb, var(--secondary) 13%, var(--card));
+  color: var(--secondary);
+}
+.agent-step-failed .agent-icon {
+  background: color-mix(in srgb, #e11d48 12%, var(--card));
+  color: #e11d48;
+}
+.agent-icon-active {
+  animation: agent-pulse 1.5s ease-in-out infinite;
+}
+.agent-live-dot {
+  background: var(--primary);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 30%, transparent);
+  animation: live-pulse 1.8s ease-out infinite;
+}
+.score-ring {
+  background: conic-gradient(
+    var(--primary) var(--score-progress, 0%),
+    var(--muted) 0
+  );
+  transition: --score-progress 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.result-card {
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+.result-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+  box-shadow: 0 14px 36px -30px rgb(15 38 62 / 42%);
+}
+.claim-row {
+  animation: activity-arrive 360ms ease-out both;
+}
+.claim-detail {
+  transform-origin: top;
+  animation: detail-open 220ms ease-out both;
+}
+.distribution-bar {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: chart-grow 680ms 160ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+.activity-row {
+  animation: activity-arrive 360ms ease-out both;
+}
+.toast-enter {
+  animation: toast-arrive 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.modal-panel {
+  animation: modal-arrive 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.file-drop-zone {
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+.file-drop-zone.is-dragging {
+  transform: scale(1.01);
+  border-color: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--foreground) 7%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+@media (min-width: 1024px) {
+  .agent-flow::before {
+    position: absolute;
+    top: 30px;
+    right: 8%;
+    left: 8%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--border),
+      var(--primary),
+      var(--border)
+    );
+    content: "";
+    opacity: 0.5;
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes preview-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes gradient-drift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+@keyframes orb-drift {
+  from {
+    transform: translate3d(-8px, 0, 0) scale(0.98);
+  }
+  to {
+    transform: translate3d(12px, 10px, 0) scale(1.03);
+  }
+}
+@keyframes sidebar-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes page-arrive {
+  from {
+    opacity: 0.75;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes agent-pulse {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+@keyframes live-pulse {
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@keyframes chart-grow {
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes activity-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes detail-open {
+  from {
+    opacity: 0;
+    transform: scaleY(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes toast-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes modal-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
 @media (max-width: 639px) {
   .hero-float {
     animation: none;
+  }
+  .landing-orb {
+    animation: none;
+    will-change: auto;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -228,6 +541,31 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .hero-kicker,
+  .hero-title,
+  .hero-copy,
+  .hero-actions,
+  .hero-trust,
+  .hero-title-accent,
+  .hero-preview,
+  .landing-orb,
+  .dashboard-shell .dashboard-sidebar,
+  .dashboard-shell .dashboard-main,
+  .agent-step,
+  .agent-icon-active,
+  .agent-live-dot {
+    animation: none !important;
+  }
+  .modal-panel {
+    animation: none;
+  }
+  .score-ring {
+    transition: none;
+  }
+  .distribution-bar {
+    transform: scaleX(1);
+    animation: none;
   }
   *,
   *::before,
