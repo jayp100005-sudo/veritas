@@ -16,9 +16,10 @@ type AuthLayoutProps = {
   mode: "login" | "signup";
   nextPath?: string;
   error?: string;
+  notice?: string;
 };
 
-export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
+export function AuthLayout({ mode, nextPath, error, notice }: AuthLayoutProps) {
   const isSignup = mode === "signup";
   const authConfigured = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -108,6 +109,14 @@ export function AuthLayout({ mode, nextPath, error }: AuthLayoutProps) {
                 >
                   That sign-in link expired or could not be verified. Please try
                   again.
+                </p>
+              )}
+              {notice === "password_updated" && (
+                <p
+                  className="border-primary/20 bg-primary/5 text-foreground mb-4 rounded-xl border px-3.5 py-3 text-sm"
+                  role="status"
+                >
+                  Your password has been updated. You can sign in now.
                 </p>
               )}
               {authConfigured ? (

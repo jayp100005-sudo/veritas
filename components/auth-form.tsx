@@ -29,7 +29,9 @@ export function AuthForm({
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busyAction, setBusyAction] = useState<"email" | "google" | null>(null);
+  const [busyAction, setBusyAction] = useState<
+    "email" | "google" | "reset" | null
+  >(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(initialError ?? "");
   const destination = getSafeRedirectPath(nextPath);
@@ -102,6 +104,38 @@ export function AuthForm({
     }
   }
 
+  async function sendPasswordReset() {
+    if (!email) {
+      setError("Enter your email address first, then request a reset link.");
+      setMessage("");
+      return;
+    }
+
+    setBusyAction("reset");
+    setError("");
+    setMessage("");
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`;
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email,
+        { redirectTo },
+      );
+      if (resetError) throw resetError;
+      setMessage(
+        "If an account uses that email, a password reset link is on its way.",
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "We couldn’t send a reset link. Please try again.",
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   return (
     <div aria-busy={busyAction !== null}>
       <Button
@@ -161,7 +195,9 @@ export function AuthForm({
               autoComplete="email"
               className={`${inputClassName} pl-10`}
               id="email"
+              placeholder="you@company.com"
               onChange={(event) => setEmail(event.target.value)}
+              spellCheck={false}
               required
               type="email"
               value={email}
@@ -174,9 +210,16 @@ export function AuthForm({
               Password
             </label>
             {!isSignup && (
-              <span className="text-muted-foreground text-xs">
-                Your account password
-              </span>
+              <button
+                className="text-primary focus-visible:ring-ring rounded-sm text-xs font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                disabled={busyAction !== null || !authConfigured}
+                onClick={sendPasswordReset}
+                type="button"
+              >
+                {busyAction === "reset"
+                  ? "Sending reset link…"
+                  : "Forgot password?"}
+              </button>
             )}
           </div>
           <div className="relative">
@@ -191,6 +234,7 @@ export function AuthForm({
               id="password"
               minLength={isSignup ? 8 : undefined}
               onChange={(event) => setPassword(event.target.value)}
+              placeholder={isSignup ? "At least 8 characters" : "Your password"}
               required
               type="password"
               value={password}
