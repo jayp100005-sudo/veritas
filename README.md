@@ -26,7 +26,7 @@ and limitations independently.
 | Variable | Used for | Required to use |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Server-side Gemini analysis | Real text, URL, and image assessments |
-| `GEMINI_MODEL` | Gemini model selection | Optional; defaults to `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Gemini model selection | Optional; defaults to `gemini-3.5-flash-lite` |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase browser and server auth clients | Sign-in and account features |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public client key | Sign-in and account features |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only database operations | Saved analyses, API key management, and API key storage |

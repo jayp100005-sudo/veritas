@@ -102,7 +102,7 @@ export async function analyzeNews(
     ? new URL(parsed.data.sourceUrl).href
     : undefined;
   const model =
-    options.model ?? process.env.GEMINI_MODEL?.trim() ?? "gemini-2.5-flash";
+    options.model ?? process.env.GEMINI_MODEL?.trim() ?? "gemini-3.5-flash-lite";
   const key = getCacheKey(text, sourceUrl, model);
   const cached = analysisCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {

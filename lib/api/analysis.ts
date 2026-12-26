@@ -66,7 +66,7 @@ export async function runAnalysis(
       clearTimeout(timer);
       options.signal?.removeEventListener("abort", abortFromRequest);
     }
-    const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
     let analysisId: string | null;
     try {
       analysisId = await storeAnalysis(auth, {
