@@ -245,6 +245,44 @@ describe("news verification engine", () => {
     expect(result.sources[0]?.url).toBe("https://evidence.example/a");
   });
 
+  it("falls back without Google Search when grounding quota is exhausted", async () => {
+    const calls: GenerateContentParameters[] = [];
+    const provider = createGeminiProvider({
+      models: {
+        generateContent: async (params: GenerateContentParameters) => {
+          calls.push(params);
+          if (calls.length === 1)
+            throw Object.assign(
+              new Error("RESOURCE_EXHAUSTED: quota exceeded"),
+              { status: 429 },
+            );
+          return {
+            text: JSON.stringify({
+              summary: "Fallback assessment without live search.",
+              supporting_findings: [],
+              contradicting_findings: [],
+            }),
+          } as GenerateContentResponse;
+        },
+      },
+    });
+    const schema = (await import("@/lib/ai/schemas")).evidenceSchema;
+    const result = await provider.structured({
+      prompt: "Check this claim",
+      schema,
+      responseSchema: {},
+      googleSearch: true,
+      options: { retries: 0 },
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.config?.tools).toEqual([{ googleSearch: {} }]);
+    expect(calls[1]?.config?.tools).toBeUndefined();
+    expect(String(calls[1]?.contents)).toContain(
+      "Live Google Search grounding is unavailable",
+    );
+    expect(result.sources).toEqual([]);
+  });
+
   it("returns a sanitized quota error after repeated 429 responses", async () => {
     const client = {
       models: {
